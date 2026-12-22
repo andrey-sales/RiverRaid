@@ -22,7 +22,7 @@ namespace RiverRider.Gameplay
         const float BomberInterval = 35f;
 
         readonly GameAssets _assets;
-        readonly Random _random = new Random();
+        readonly Random _random;
 
         readonly List<Bullet> _bullets = new List<Bullet>();
         readonly List<EnemyBullet> _enemyBullets = new List<EnemyBullet>();
@@ -55,9 +55,19 @@ namespace RiverRider.Gameplay
         public void FireEnemyBullet(Vector2 position, Vector2 velocity) =>
             _enemyBullets.Add(new EnemyBullet(position, velocity));
 
-        public World(GameAssets assets)
+        // Acesso para os testes (RiverRider.Tests).
+        internal IReadOnlyList<Enemy> Enemies => _enemies;
+        internal IReadOnlyList<Bullet> Bullets => _bullets;
+        internal IReadOnlyList<EnemyBullet> EnemyBullets => _enemyBullets;
+        internal void AddEnemy(Enemy enemy) => _enemies.Add(enemy);
+        internal void MovePlayer(Vector2 position) => _player.Position = position;
+
+        /// <param name="assets">Texturas, usadas só em <see cref="Draw"/>.</param>
+        /// <param name="random">Sorteios da partida; os testes passam um com semente fixa.</param>
+        public World(GameAssets assets, Random random = null)
         {
             _assets = assets;
+            _random = random ?? new Random();
             Reset();
         }
 
@@ -146,7 +156,8 @@ namespace RiverRider.Gameplay
             _player.Position.Y = MathHelper.Clamp(_player.Position.Y, halfH + 40, RiverRiderGame.VirtualHeight - halfH);
 
             _player.FireTimer -= dt;
-            bool wantsToFire = input.IsDown(Keys.Space) || input.IsTouching;
+            // WasPressed garante o tiro mesmo num toque rápido em Espaço (mais curto que um quadro).
+            bool wantsToFire = input.IsDown(Keys.Space) || input.WasPressed(Keys.Space) || input.IsTouching;
             if (wantsToFire && _player.FireTimer <= 0f)
             {
                 _bullets.Add(new Bullet(_player.GunPosition));

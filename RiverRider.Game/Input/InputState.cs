@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
 using Microsoft.Xna.Framework.Input.Touch;
@@ -9,6 +10,12 @@ namespace RiverRider.Input
     /// Junta teclado, mouse e toque num só lugar. O "ponteiro" é o mouse ou o primeiro dedo,
     /// sempre em coordenadas virtuais (800x600), independente do tamanho da janela.
     /// </summary>
+    /// <remarks>
+    /// O estado do teclado e do mouse é lido uma vez por quadro. Uma tecla apertada e solta entre
+    /// duas leituras (toque rápido, aparelho lento) sumiria. Para não perder esses toques, a
+    /// plataforma avisa cada tecla/clique assim que acontece (<see cref="QueueKeyPress"/> e
+    /// <see cref="QueuePointerPress"/>) e o aviso vale como "apertou" no próximo quadro.
+    /// </remarks>
     public sealed class InputState
     {
         KeyboardState _keyboard;
@@ -16,6 +23,10 @@ namespace RiverRider.Input
         MouseState _mouse;
         MouseState _previousMouse;
         bool _previousTouchDown;
+
+        readonly HashSet<Keys> _queuedKeys = new HashSet<Keys>();
+        readonly HashSet<Keys> _pressedThisFrame = new HashSet<Keys>();
+        Vector2? _queuedPointer;
 
         /// <summary>Posição do mouse ou do dedo, em coordenadas virtuais.</summary>
         public Vector2 Pointer { get; private set; }
@@ -29,15 +40,43 @@ namespace RiverRider.Input
         /// <summary>Verdadeiro enquanto há um dedo na tela.</summary>
         public bool IsTouching { get; private set; }
 
-        public void Update(Func<Vector2, Vector2> toVirtual)
+        /// <summary>Avisa que uma tecla desceu agora (evento da janela). Vale no próximo quadro.</summary>
+        public void QueueKeyPress(Keys key)
+        {
+            // Se a tecla já estava apertada na última leitura, é repetição automática do sistema:
+            // não conta como um novo toque (senão segurar Esc ficaria pausando e despausando).
+            if (_keyboard.IsKeyDown(key))
+                return;
+            _queuedKeys.Add(key);
+        }
+
+        /// <summary>Avisa que houve um clique ou toque agora, na posição da janela. Vale no próximo quadro.</summary>
+        public void QueuePointerPress(Vector2 screenPosition)
+        {
+            if (_queuedPointer == null)
+                _queuedPointer = screenPosition;
+        }
+
+        /// <summary>Lê o teclado, o mouse e o toque do aparelho.</summary>
+        public void Update(Func<Vector2, Vector2> toVirtual) =>
+            Update(Keyboard.GetState(), Mouse.GetState(), TouchPanel.GetState(), toVirtual);
+
+        /// <summary>Atualiza a partir de estados já lidos (usado pelos testes).</summary>
+        public void Update(KeyboardState keyboard, MouseState mouse, TouchCollection touches, Func<Vector2, Vector2> toVirtual)
         {
             _previousKeyboard = _keyboard;
-            _keyboard = Keyboard.GetState();
+            _keyboard = keyboard;
 
             _previousMouse = _mouse;
-            _mouse = Mouse.GetState();
+            _mouse = mouse;
 
-            TouchCollection touches = TouchPanel.GetState();
+            _pressedThisFrame.Clear();
+            foreach (Keys key in _keyboard.GetPressedKeys())
+                if (_previousKeyboard.IsKeyUp(key))
+                    _pressedThisFrame.Add(key);
+            _pressedThisFrame.UnionWith(_queuedKeys);
+            _queuedKeys.Clear();
+
             bool touchDown = false;
             Vector2 touchPosition = Vector2.Zero;
             foreach (TouchLocation touch in touches)
@@ -66,12 +105,23 @@ namespace RiverRider.Input
                                  && !_previousTouchDown;
             }
 
+            // Clique/toque rápido que começou e terminou entre duas leituras.
+            if (_queuedPointer is Vector2 queued)
+            {
+                if (!PointerPressed)
+                {
+                    PointerPressed = true;
+                    Pointer = toVirtual(queued);
+                }
+                _queuedPointer = null;
+            }
+
             _previousTouchDown = touchDown;
         }
 
         public bool IsDown(Keys key) => _keyboard.IsKeyDown(key);
 
-        public bool WasPressed(Keys key) => _keyboard.IsKeyDown(key) && _previousKeyboard.IsKeyUp(key);
+        public bool WasPressed(Keys key) => _pressedThisFrame.Contains(key);
 
         public bool WasAnyPressed(params Keys[] keys)
         {

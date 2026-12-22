@@ -56,7 +56,18 @@ namespace RiverRider
             graphics = new GraphicsDeviceManager(this);
             Content.RootDirectory = "Content";
             IsMouseVisible = true;
+
+            // Teclas chegam por evento assim que são apertadas: um toque rápido, que começa e
+            // termina entre dois quadros, não se perde (ver InputState).
+            Window.KeyDown += (sender, e) => _input.QueueKeyPress(e.Key);
         }
+
+        /// <summary>
+        /// Avisa um clique/toque no momento em que acontece, em pixels da janela. Usado pela versão
+        /// web, onde um toque rápido pode começar e terminar entre dois quadros.
+        /// </summary>
+        public void QueuePointerPress(float screenX, float screenY) =>
+            _input.QueuePointerPress(new Vector2(screenX, screenY));
 
         protected override void LoadContent()
         {

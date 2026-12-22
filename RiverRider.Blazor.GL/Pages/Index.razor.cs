@@ -28,5 +28,13 @@ namespace RiverRider.Pages
 
             _game.Tick();
         }
+
+        /// <summary>Clique ou toque no canvas, avisado pelo JS assim que acontece (pixels do canvas).</summary>
+        [JSInvokable]
+        public void PointerPressedDotNet(float x, float y)
+        {
+            if (_game is RiverRiderGame game)
+                game.QueuePointerPress(x, y);
+        }
     }
 }
