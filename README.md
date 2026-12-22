@@ -1,5 +1,9 @@
 # River Rider
 
+![River Rider](.github/social-preview.png)
+
+[**Jogar no navegador**](https://andrey-sales.github.io/RiverRaid/)
+
 Shooter vertical em C#: pilote o avião sobre o rio, destrua aviões inimigos e mísseis e não deixe nada te atingir.
 
 Reescrita do projeto original em XNA 3.x (2010), agora com [KNI](https://github.com/kniEngine/kni), um sucessor do XNA compatível com MonoGame que roda no **navegador (WebAssembly + WebGL)** e no **desktop**.
