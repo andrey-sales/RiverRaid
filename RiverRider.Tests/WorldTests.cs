@@ -11,7 +11,6 @@ public class WorldTests
 {
     const float Dt = 1f / 60f;
 
-    // Texturas só são usadas no Draw, então o mundo roda sem elas.
     static World NewWorld(int seed = 1) => new World(null, new Random(seed));
 
     static void Run(World world, InputState input, float seconds, params Keys[] held)
@@ -60,7 +59,6 @@ public class WorldTests
 
         Run(world, input, 1f, Keys.Space);
 
-        // Um tiro a cada 0,22 s: em 1 s saem 5 (0; 0,22; 0,44; 0,66; 0,88).
         Assert.Equal(5, world.Bullets.Count);
     }
 
@@ -71,7 +69,7 @@ public class WorldTests
         var input = new InputState();
         input.Frame();
 
-        input.QueueKeyPress(Keys.Space);   // apertou e soltou entre dois quadros
+        input.QueueKeyPress(Keys.Space);
         input.Frame();
         world.Update(Dt, input);
 
@@ -102,7 +100,7 @@ public class WorldTests
         var plane = new EnemyPlane(new Vector2(world.PlayerPosition.X, 200), 0f);
         world.AddEnemy(plane);
 
-        Run(world, input, 0.5f, Keys.Space);   // antes do primeiro inimigo sorteado (1 s)
+        Run(world, input, 0.5f, Keys.Space);
 
         Assert.False(plane.Active);
         Assert.Equal(10, world.Score);
@@ -119,7 +117,7 @@ public class WorldTests
 
         Run(world, input, 0.6f, Keys.Space);
 
-        Assert.InRange(bomber.Health, 1, bomber.MaxHealth - 1);   // levou tiro, mas está de pé
+        Assert.InRange(bomber.Health, 1, bomber.MaxHealth - 1);
         Assert.True(bomber.Active);
         Assert.Equal(0, world.Score);
     }
@@ -132,8 +130,6 @@ public class WorldTests
         var bomber = new Bomber(new Vector2(world.PlayerPosition.X, 150));
         world.AddEnemy(bomber);
 
-        // 10 de vida a um tiro a cada 0,22 s. O bombardeiro também atira, então o jogador
-        // fica fora da linha dos tiros dele (que saem a 60 px do centro e abrem para os lados).
         for (float t = 0; t < 3f && bomber.Active; t += Dt)
         {
             input.Frame(Keys.Space);
@@ -156,8 +152,8 @@ public class WorldTests
         Run(world, input, Dt);
 
         Assert.False(world.PlayerAlive);
-        Assert.False(world.IsOver);        // ainda mostrando a explosão
-        Assert.Equal(0, world.Score);      // batida não dá pontos
+        Assert.False(world.IsOver);
+        Assert.Equal(0, world.Score);
 
         Run(world, input, 1.4f);
         Assert.True(world.IsOver);
@@ -170,10 +166,10 @@ public class WorldTests
         var input = new InputState();
         var boat = new Gunboat(300, 0.5f);
         world.AddEnemy(boat);
-        Run(world, input, Dt);             // a lancha se posiciona no rio
+        Run(world, input, Dt);
 
         world.MovePlayer(boat.Position);
-        Run(world, input, 0.2f);           // antes do primeiro tiro dela (1,4 s)
+        Run(world, input, 0.2f);
 
         Assert.True(world.PlayerAlive);
         Assert.True(boat.Active);
@@ -238,7 +234,7 @@ public class WorldTests
         var plane = new EnemyPlane(new Vector2(50, 500), 400f);
         world.AddEnemy(plane);
 
-        Run(world, input, 1.5f);           // desce 600 px: passa do limite de baixo
+        Run(world, input, 1.5f);
 
         Assert.DoesNotContain(plane, world.Enemies);
     }
@@ -246,7 +242,6 @@ public class WorldTests
     [Fact]
     public void Quadro_longo_nao_quebra_o_mundo()
     {
-        // O jogo limita dt a 1/20 s, mas o mundo não deve explodir nem com um quadro grande.
         var world = NewWorld();
         var input = new InputState();
         input.Frame();

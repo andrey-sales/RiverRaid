@@ -1,17 +1,3 @@
-#!/usr/bin/env python3
-"""
-Gera os sprites do River Rider.
-
-Cada sprite é escrito como SVG em tools/sprites/svg/ e convertido para PNG
-(com transparência) em RiverRiderContent/Textures/ usando o Google Chrome em modo headless.
-
-Uso:
-    python3 tools/sprites/build_sprites.py            # gera SVG + PNG
-    python3 tools/sprites/build_sprites.py --svg-only # só os SVGs
-
-O caminho do Chrome pode ser trocado com a variável de ambiente CHROME.
-"""
-
 import math
 import os
 import random
@@ -25,7 +11,7 @@ CHROME = os.environ.get("CHROME", "/Applications/Google Chrome.app/Contents/MacO
 
 FONT = "'Avenir Next', 'Avenir', 'Helvetica Neue', Arial, sans-serif"
 
-W, H = 800, 600  # resolução virtual do jogo
+W, H = 800, 600
 
 
 def svg(width, height, body, defs=""):
@@ -47,10 +33,7 @@ def rad(id_, stops, cx=0.5, cy=0.5, r=0.5):
     return f'<radialGradient id="{id_}" cx="{cx}" cy="{cy}" r="{r}">{s}</radialGradient>'
 
 
-# ---------------------------------------------------------------- aviões
-
 def jet(palette, prefix):
-    """Caça visto de cima, bico para cima, em uma caixa 128x144."""
     p = prefix
     defs = (
         lin(f"{p}body", [(0, palette["body_l"]), (0.5, palette["body_m"]), (1, palette["body_r"])], 0, 0, 1, 0)
@@ -95,11 +78,8 @@ def player_svg():
 
 def enemy_svg():
     d, b = jet(ENEMY, "e")
-    # Mesmo desenho, virado para baixo.
     return svg(128, 144, f'<g transform="rotate(180 64 72)">{b}</g>', d)
 
-
-# ---------------------------------------------------------------- míssil e tiro
 
 def missile_svg():
     defs = (
@@ -137,8 +117,6 @@ def bullet_svg():
     return svg(24, 64, body, defs)
 
 
-# ---------------------------------------------------------------- nuvem
-
 def cloud_shape(fill="#ffffff"):
     puffs = [
         (128, 150, 70), (78, 158, 50), (180, 160, 52),
@@ -162,10 +140,7 @@ def cloud_svg():
     return svg(256, 256, body, defs)
 
 
-# ---------------------------------------------------------------- cenário (rola na vertical, sem emendas)
-
 def bank_x(y, base, phase):
-    # Períodos que dividem 600: a curva fecha exatamente no topo/fundo do ladrilho.
     return (
         base
         + 26 * math.sin(2 * math.pi * y / H + phase)
@@ -181,7 +156,6 @@ def bank_path(left_base, right_base, pad, step=10):
 
 
 def wrapped(items, margin):
-    """Duplica elementos perto das bordas para o ladrilho fechar sem emenda."""
     out = []
     for it in items:
         out.append(it)
@@ -210,12 +184,10 @@ def background_svg():
     parts = [f'<rect width="{W}" height="{H}" fill="url(#grass)"/>']
     parts.append(f'<rect width="{W}" height="{H}" filter="url(#noise)"/>')
 
-    # Areia, água rasa e água funda.
     parts.append(f'<path d="{bank_path(left, right, 16)}" fill="#d8c48e"/>')
     parts.append(f'<path d="{bank_path(left, right, 6)}" fill="#3fa3d6"/>')
     parts.append(f'<path d="{bank_path(left, right, 0)}" fill="url(#water)"/>')
 
-    # Reflexos na água.
     waves = []
     for _ in range(34):
         y = rnd.uniform(0, H)
@@ -229,7 +201,6 @@ def background_svg():
             f'fill="#ffffff" fill-opacity="{alpha:.2f}"/>'
         )
 
-    # Árvores nas margens (sombra + copa).
     trees = []
     for _ in range(70):
         y = rnd.uniform(0, H)
@@ -247,7 +218,6 @@ def background_svg():
         )
         parts.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r:.1f}" fill="url(#tree)"/>')
 
-    # Pedras perto das margens.
     rocks = []
     for _ in range(10):
         y = rnd.uniform(0, H)
@@ -260,8 +230,6 @@ def background_svg():
 
     return svg(W, H, "\n".join(parts), defs)
 
-
-# ---------------------------------------------------------------- menu
 
 def menu_svg():
     defs = (
@@ -279,14 +247,12 @@ def menu_svg():
 
     parts = [f'<rect width="{W}" height="{H}" fill="url(#sky)"/>']
 
-    # Nuvens ao fundo.
     for cx, cy, s, a in [(120, 470, 1.6, 0.55), (650, 500, 1.9, 0.5), (420, 560, 1.4, 0.45), (700, 210, 0.9, 0.35), (90, 250, 0.8, 0.3)]:
         parts.append(
             f'<g transform="translate({cx - 128 * s:.0f} {cy - 140 * s:.0f}) scale({s})" '
             f'opacity="{a}" filter="url(#cblur)">{cloud_shape()}</g>'
         )
 
-    # Esquadrilha em diagonal.
     for x, y, s, ang in [(115, 320, 0.95, 18), (685, 340, 0.95, -18), (95, 515, 0.6, 10), (710, 520, 0.6, -10)]:
         parts.append(
             f'<g transform="translate({x + 22 * s:.0f} {y + 30 * s:.0f}) rotate({ang}) scale({s}) translate(-64 -72)" '
@@ -296,7 +262,6 @@ def menu_svg():
             f'<g transform="translate({x} {y}) rotate({ang}) scale({s}) translate(-64 -72)">{pb}</g>'
         )
 
-    # Título.
     parts.append(
         f'<g filter="url(#tshadow)">'
         f'<text x="400" y="150" text-anchor="middle" font-family="{FONT}" font-size="92" '
@@ -308,8 +273,6 @@ def menu_svg():
     )
     return svg(W, H, "\n".join(parts), defs)
 
-
-# ---------------------------------------------------------------- botões
 
 BTN_W, BTN_H = 260, 72
 
@@ -332,10 +295,7 @@ def button_svg(label, hover):
     return svg(BTN_W, BTN_H, body, defs)
 
 
-# ---------------------------------------------------------------- inimigos extras
-
 def helicopter_svg():
-    """Helicóptero visto de cima, bico para baixo. O cubo do rotor fica no centro (48,56)."""
     defs = (
         lin("hb", [(0, "#8a9a4a"), (0.5, "#6b7a34"), (1, "#3f4a1c")], 0, 0, 1, 0)
         + lin("hg", [(0, "#c9f1ff"), (0.5, "#3aa7e0"), (1, "#0b3d66")])
@@ -372,7 +332,6 @@ def rotor_svg():
 
 
 def interceptor_svg():
-    """Caça leve e rápido, bico para baixo."""
     defs = (
         lin("ib", [(0, "#8a4fc0"), (0.5, "#5b2a86"), (1, "#2d1245")], 0, 0, 1, 0)
         + lin("iw", [(0, "#6d36a0"), (1, "#2a0f40")])
@@ -395,7 +354,6 @@ def interceptor_svg():
 
 
 def gunboat_svg():
-    """Lancha armada vista de cima, proa para cima, com esteira atrás. A torre é outro sprite."""
     defs = (
         lin("gh", [(0, "#b3bcc6"), (0.5, "#8d97a3"), (1, "#4e5862")], 0, 0, 1, 0)
         + lin("gw", [(0, "#ffffff"), (1, "#ffffff")])
@@ -419,7 +377,6 @@ def gunboat_svg():
 
 
 def turret_svg():
-    """Torre giratória da lancha. O cano aponta para cima; o centro é (24,24)."""
     defs = lin("tt", [(0, "#7a848f"), (1, "#3a4249")], 0, 0, 1, 1)
     body = """
   <rect x="20.5" y="1" width="7" height="24" rx="2" fill="#2a3036" stroke="#15191d" stroke-width="1"/>
@@ -430,7 +387,6 @@ def turret_svg():
 
 
 def bomber_svg():
-    """Bombardeiro pesado, bico para baixo."""
     defs = (
         lin("bb", [(0, "#7d8775"), (0.5, "#5d6658"), (1, "#363c33")], 0, 0, 1, 0)
         + lin("bw", [(0, "#6e7867"), (1, "#3c4238")])
@@ -464,8 +420,6 @@ def enemy_bullet_svg():
     defs = rad("eb", [(0, "#ffffff", 1), (0.25, "#ffe3a0", 1), (0.55, "#ff5a2a", 0.85), (1, "#ff2a2a", 0)])
     return svg(24, 24, '<circle cx="12" cy="12" r="12" fill="url(#eb)"/>', defs)
 
-
-# ---------------------------------------------------------------- saída
 
 SPRITES = {
     "player": (player_svg, 128, 144),

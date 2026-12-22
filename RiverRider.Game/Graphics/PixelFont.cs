@@ -4,11 +4,6 @@ using Microsoft.Xna.Framework.Graphics;
 
 namespace RiverRider.Graphics
 {
-    /// <summary>
-    /// Fonte bitmap 5x7 desenhada com retângulos. Dispensa SpriteFont,
-    /// que dependeria de fontes instaladas na máquina que compila o conteúdo.
-    /// Suporta letras maiúsculas (com acentos comuns do português), dígitos e pontuação básica.
-    /// </summary>
     public sealed class PixelFont
     {
         const int GlyphWidth = 5;
@@ -22,7 +17,6 @@ namespace RiverRider.Graphics
             _pixel = pixel;
         }
 
-        /// <summary>Altura de uma linha, incluindo espaço para acentos.</summary>
         public int LineHeight(int scale) => (GlyphHeight + 4) * scale;
 
         public int Measure(string text, int scale)
@@ -55,7 +49,6 @@ namespace RiverRider.Graphics
             }
         }
 
-        /// <summary>Desenha com uma sombra deslocada, para legibilidade sobre o cenário.</summary>
         public void DrawShadowed(SpriteBatch sb, string text, Vector2 position, int scale, Color color)
         {
             Draw(sb, text, position + new Vector2(scale, scale), scale, Color.Black * 0.7f);

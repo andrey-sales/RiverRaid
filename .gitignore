@@ -1,15 +1,12 @@
-# Build
 bin/
 obj/
 *.xnb
 
-# IDEs
 .vs/
 .vscode/
 .idea/
 *.user
 *.suo
 
-# macOS / Windows
 .DS_Store
 Thumbs.db

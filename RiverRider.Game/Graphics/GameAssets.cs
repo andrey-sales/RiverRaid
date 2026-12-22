@@ -5,7 +5,6 @@ using Microsoft.Xna.Framework.Graphics;
 
 namespace RiverRider.Graphics
 {
-    /// <summary>Todas as texturas do jogo, carregadas uma única vez.</summary>
     public sealed class GameAssets
     {
         public Texture2D Background { get; private set; }
@@ -30,10 +29,8 @@ namespace RiverRider.Graphics
         public Texture2D ButtonExit { get; private set; }
         public Texture2D ButtonExitHover { get; private set; }
 
-        /// <summary>Textura 1x1 branca, usada para retângulos e para a fonte.</summary>
         public Texture2D Pixel { get; private set; }
 
-        /// <summary>Brilho radial gerado em código, usado nas explosões.</summary>
         public Texture2D Glow { get; private set; }
 
         public static GameAssets Load(ContentManager content, GraphicsDevice device)
@@ -82,7 +79,6 @@ namespace RiverRider.Graphics
                     float d = (float)Math.Sqrt(dx * dx + dy * dy);
                     float alpha = MathHelper.Clamp(1f - d, 0f, 1f);
                     alpha *= alpha;
-                    // Alfa pré-multiplicado, como as texturas do pipeline.
                     data[y * size + x] = new Color(alpha, alpha, alpha, alpha);
                 }
             }

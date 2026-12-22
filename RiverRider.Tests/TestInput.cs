@@ -5,12 +5,10 @@ using RiverRider.Input;
 
 namespace RiverRider.Tests;
 
-/// <summary>Simula um quadro de entrada sem janela nem hardware.</summary>
 static class TestInput
 {
     static readonly TouchCollection NoTouches = new TouchCollection(new TouchLocation[0]);
 
-    /// <summary>Janela do mesmo tamanho da resolução virtual: tela e virtual coincidem.</summary>
     public static Vector2 Identity(Vector2 v) => v;
 
     public static void Frame(this InputState input, params Keys[] keysDown) =>

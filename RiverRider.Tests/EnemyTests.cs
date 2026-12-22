@@ -4,7 +4,6 @@ using RiverRider.Gameplay;
 
 namespace RiverRider.Tests;
 
-/// <summary>Campo de batalha falso: o teste decide onde está o jogador e guarda os tiros.</summary>
 sealed class FakeBattlefield : IBattlefield
 {
     public Vector2 PlayerPosition { get; set; } = new Vector2(400, 500);
@@ -74,14 +73,14 @@ public class EnemyTests
         var heli = new Helicopter(new Vector2(400, 100), 0f);
 
         Run(heli, field, 1.0f);
-        Assert.Empty(field.Shots);           // primeiro tiro só depois de 1,2 s
+        Assert.Empty(field.Shots);
 
         Run(heli, field, 0.4f);
         Assert.Single(field.Shots);
         Assert.True(field.Shots[0].Velocity.Y > 0);
         Assert.Equal(0f, field.Shots[0].Velocity.X);
 
-        Run(heli, field, 2.3f);              // intervalo de 2,2 s
+        Run(heli, field, 2.3f);
         Assert.Equal(2, field.Shots.Count);
     }
 
@@ -131,7 +130,7 @@ public class EnemyTests
     public void Interceptador_para_de_perseguir_depois_de_passar_o_jogador()
     {
         var field = new FakeBattlefield { PlayerPosition = new Vector2(700, 100) };
-        var interceptor = new Interceptor(new Vector2(400, 200), 260);   // já está abaixo do jogador
+        var interceptor = new Interceptor(new Vector2(400, 200), 260);
 
         Run(interceptor, field, 0.5f);
 
@@ -199,7 +198,7 @@ public class EnemyTests
         var field = new FakeBattlefield();
         var bomber = new Bomber(new Vector2(400, -90));
 
-        Run(bomber, field, 1.05f);   // a 55 px/s ainda está acima do topo
+        Run(bomber, field, 1.05f);
 
         Assert.Empty(field.Shots);
     }

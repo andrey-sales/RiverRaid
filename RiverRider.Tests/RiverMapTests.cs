@@ -8,9 +8,9 @@ public class RiverMapTests
 
     [Theory]
     [InlineData(100f, 0f, 100f)]
-    [InlineData(100f, 150f, 550f)]     // negativo dá a volta
+    [InlineData(100f, 150f, 550f)]
     [InlineData(-50f, 0f, 550f)]
-    [InlineData(1300f, 0f, 100f)]      // mais de um ladrilho
+    [InlineData(1300f, 0f, 100f)]
     [InlineData(0f, 0f, 0f)]
     public void ToTileY_sempre_cai_dentro_do_ladrilho(float screenY, float offset, float expected)
     {
@@ -36,7 +36,6 @@ public class RiverMapTests
     [Fact]
     public void Margens_emendam_no_fim_do_ladrilho()
     {
-        // O fundo rola repetindo: a margem no topo tem que bater com a de baixo.
         Assert.Equal(RiverMap.LeftBank(0f), RiverMap.LeftBank(H), 2);
         Assert.Equal(RiverMap.RightBank(0f), RiverMap.RightBank(H), 2);
     }

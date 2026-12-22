@@ -7,8 +7,6 @@ namespace RiverRider.Tests;
 
 public class InputStateTests
 {
-    // ---------------------------------------------------------------- teclado
-
     [Fact]
     public void Tecla_segurada_conta_como_apertada_so_no_primeiro_quadro()
     {
@@ -27,12 +25,11 @@ public class InputStateTests
     [Fact]
     public void Toque_rapido_entre_dois_quadros_nao_se_perde()
     {
-        // O bug: a tecla desce e sobe entre duas leituras, e nenhuma leitura a vê apertada.
         var input = new InputState();
         input.Frame();
 
-        input.QueueKeyPress(Keys.I);   // evento KeyDown da janela
-        input.Frame();                 // leitura: a tecla já foi solta
+        input.QueueKeyPress(Keys.I);
+        input.Frame();
 
         Assert.True(input.WasPressed(Keys.I));
         Assert.False(input.IsDown(Keys.I));
@@ -68,12 +65,11 @@ public class InputStateTests
     [Fact]
     public void Repeticao_automatica_do_sistema_com_a_tecla_segurada_nao_e_novo_toque()
     {
-        // Senão, segurar Esc ficaria pausando e despausando o jogo.
         var input = new InputState();
         input.Frame();
         input.Frame(Keys.Escape);
 
-        input.QueueKeyPress(Keys.Escape);   // repetição do teclado
+        input.QueueKeyPress(Keys.Escape);
         input.Frame(Keys.Escape);
 
         Assert.False(input.WasPressed(Keys.Escape));
@@ -93,8 +89,6 @@ public class InputStateTests
         Assert.True(input.WasAnyPressed(Keys.Enter));
         Assert.False(input.WasAnyPressed(Keys.Escape, Keys.P));
     }
-
-    // ---------------------------------------------------------------- mouse / toque
 
     [Fact]
     public void Clique_normal_do_mouse()
@@ -117,7 +111,7 @@ public class InputStateTests
         input.MouseFrame(0, 0, leftDown: false);
 
         input.QueuePointerPress(new Vector2(400, 300));
-        input.MouseFrame(0, 0, leftDown: false);   // o botão já foi solto
+        input.MouseFrame(0, 0, leftDown: false);
 
         Assert.True(input.PointerPressed);
         Assert.Equal(new Vector2(400, 300), input.Pointer);
@@ -132,7 +126,6 @@ public class InputStateTests
         var input = new InputState();
         input.QueuePointerPress(new Vector2(800, 600));
 
-        // Janela com o dobro do tamanho virtual.
         input.Update(new KeyboardState(), new MouseState(),
             new Microsoft.Xna.Framework.Input.Touch.TouchCollection(new Microsoft.Xna.Framework.Input.Touch.TouchLocation[0]),
             v => v / 2f);
@@ -143,7 +136,6 @@ public class InputStateTests
     [Fact]
     public void Botao_do_menu_responde_a_clique_rapido()
     {
-        // Reproduz o clique em "Como jogar" que era ignorado.
         var input = new InputState();
         int clicks = 0;
         var button = new Button(null, null, new Rectangle(250, 300, 300, 80), () => clicks++);

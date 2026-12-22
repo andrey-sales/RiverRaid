@@ -5,22 +5,18 @@ using RiverRider.Graphics;
 
 namespace RiverRider.Gameplay
 {
-    /// <summary>O que os inimigos podem consultar e fazer no mundo.</summary>
     public interface IBattlefield
     {
         Vector2 PlayerPosition { get; }
         bool PlayerAlive { get; }
 
-        /// <summary>Velocidade com que o chão rola para baixo (px/s).</summary>
         float ScrollSpeed { get; }
 
-        /// <summary>Deslocamento atual do fundo, para achar as margens do rio.</summary>
         float BackgroundOffset { get; }
 
         void FireEnemyBullet(Vector2 position, Vector2 velocity);
     }
 
-    /// <summary>Base de todos os inimigos: vida, pontos, piscar ao levar tiro e desenho com rotação.</summary>
     public abstract class Enemy : Entity
     {
         const float FlashTime = 0.1f;
@@ -30,10 +26,8 @@ namespace RiverRider.Gameplay
         public int MaxHealth { get; protected set; } = 1;
         public int Points { get; protected set; }
 
-        /// <summary>Unidades de superfície (barcos): o avião passa por cima sem bater.</summary>
         public bool IsGround { get; protected set; }
 
-        /// <summary>Rotação do sprite, em radianos.</summary>
         public float Rotation;
 
         protected float Age;
@@ -51,12 +45,10 @@ namespace RiverRider.Gameplay
             Update(dt);
         }
 
-        /// <summary>Comportamento do inimigo (mirar, desviar, atirar...).</summary>
         protected virtual void Think(float dt, IBattlefield field)
         {
         }
 
-        /// <summary>Aplica dano. Retorna true se o inimigo foi destruído.</summary>
         public bool TakeHit(int damage)
         {
             Health -= damage;
@@ -78,7 +70,6 @@ namespace RiverRider.Gameplay
             DrawSprite(sb, GetTexture(assets), Position, Size, Rotation, Tint);
         }
 
-        /// <summary>Barra de vida, só para inimigos resistentes que já levaram dano.</summary>
         public void DrawHealthBar(SpriteBatch sb, Texture2D pixel)
         {
             if (MaxHealth <= 1 || Health >= MaxHealth || Health <= 0)
@@ -101,7 +92,6 @@ namespace RiverRider.Gameplay
         }
     }
 
-    /// <summary>Caça: desce reto e rápido.</summary>
     public sealed class EnemyPlane : Enemy
     {
         public EnemyPlane(Vector2 position, float speed)
@@ -116,14 +106,12 @@ namespace RiverRider.Gameplay
         protected override Texture2D GetTexture(GameAssets assets) => assets.EnemyPlane;
     }
 
-    /// <summary>Míssil: entra pela direita e cruza a tela na diagonal.</summary>
     public sealed class EnemyMissile : Enemy
     {
         public EnemyMissile(Vector2 position, Vector2 velocity)
         {
             Position = position;
             Velocity = velocity;
-            // Sprite 170x56 (inclui a chama do motor à direita).
             Size = new Vector2(85, 28);
             HitboxScale = new Vector2(0.7f, 0.55f);
             Points = 20;
@@ -132,7 +120,6 @@ namespace RiverRider.Gameplay
         protected override Texture2D GetTexture(GameAssets assets) => assets.Missile;
     }
 
-    /// <summary>Helicóptero: desce devagar em zigue-zague e atira para baixo. Aguenta 2 tiros.</summary>
     public sealed class Helicopter : Enemy
     {
         const float FireInterval = 2.2f;
@@ -149,7 +136,6 @@ namespace RiverRider.Gameplay
             _baseX = position.X;
             _phase = phase;
             Velocity = new Vector2(0, 95);
-            // Sprite 96x112; o cubo do rotor fica no centro.
             Size = new Vector2(72, 84);
             HitboxScale = new Vector2(0.6f, 0.7f);
             Health = MaxHealth = 2;
@@ -180,7 +166,6 @@ namespace RiverRider.Gameplay
         }
     }
 
-    /// <summary>Interceptador: caça leve que persegue o jogador na horizontal.</summary>
     public sealed class Interceptor : Enemy
     {
         const float MaxLateralSpeed = 190f;
@@ -189,7 +174,6 @@ namespace RiverRider.Gameplay
         {
             Position = position;
             Velocity = new Vector2(0, speed);
-            // Sprite 96x112.
             Size = new Vector2(56, 66);
             HitboxScale = new Vector2(0.55f, 0.75f);
             Points = 15;
@@ -202,7 +186,6 @@ namespace RiverRider.Gameplay
             float lateral;
             if (field.PlayerAlive && Position.Y < field.PlayerPosition.Y - 60)
             {
-                // Persegue enquanto está acima do jogador; depois segue reto.
                 float dx = field.PlayerPosition.X - Position.X;
                 lateral = MathHelper.Clamp(dx * 2.2f, -MaxLateralSpeed, MaxLateralSpeed);
             }
@@ -213,22 +196,16 @@ namespace RiverRider.Gameplay
 
             Velocity.X = MathHelper.Lerp(Velocity.X, lateral, Math.Min(1f, 6f * dt));
 
-            // O sprite aponta para baixo; inclina o bico na direção do movimento.
             Rotation = -(float)Math.Atan2(Velocity.X, Velocity.Y);
         }
     }
 
-    /// <summary>
-    /// Lancha armada: navega pelo rio acompanhando as margens e mira no jogador com uma torre giratória.
-    /// O avião passa por cima dela; só os tiros dela machucam. Aguenta 3 tiros.
-    /// </summary>
     public sealed class Gunboat : Enemy
     {
         const float FireInterval = 1.8f;
         const float BulletSpeed = 240f;
         const float UpstreamSpeed = 30f;
 
-        // Centro da torre em relação ao centro do sprite (64x160 desenhado em 48x120).
         static readonly Vector2 TurretOffset = new Vector2(0, -24);
 
         readonly float _lane;
@@ -248,7 +225,6 @@ namespace RiverRider.Gameplay
 
         protected override Texture2D GetTexture(GameAssets assets) => assets.Gunboat;
 
-        /// <summary>O casco ocupa a parte de cima do sprite; a esteira (embaixo) não colide.</summary>
         public override Rectangle Hitbox => FromCenter(Position + new Vector2(0, -12), Size * HitboxScale);
 
         Vector2 TurretPosition => Position + TurretOffset;
@@ -269,7 +245,6 @@ namespace RiverRider.Gameplay
             if (toPlayer.LengthSquared() < 1f)
                 return;
 
-            // A torre aponta para cima (-Y) quando o ângulo é zero.
             float target = (float)Math.Atan2(toPlayer.Y, toPlayer.X) + MathHelper.PiOver2;
             _turretAngle = target;
 
@@ -290,7 +265,6 @@ namespace RiverRider.Gameplay
         }
     }
 
-    /// <summary>Bombardeiro: grande e lento, aguenta muitos tiros e dispara em dupla.</summary>
     public sealed class Bomber : Enemy
     {
         const float FireInterval = 1.6f;
@@ -302,7 +276,6 @@ namespace RiverRider.Gameplay
         {
             Position = position;
             Velocity = new Vector2(0, 55);
-            // Sprite 256x192.
             Size = new Vector2(210, 158);
             HitboxScale = new Vector2(0.8f, 0.45f);
             Health = MaxHealth = 10;
@@ -313,7 +286,6 @@ namespace RiverRider.Gameplay
 
         protected override void Think(float dt, IBattlefield field)
         {
-            // Balança de leve para os lados.
             Velocity.X = 25f * (float)Math.Sin(Age * 0.8f);
 
             _fireTimer -= dt;

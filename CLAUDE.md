@@ -5,6 +5,10 @@
 - Nunca adicione atribuição do Claude: nada de `Co-Authored-By: Claude`, "Generated with Claude Code" ou qualquer menção ao Claude em mensagens de commit, descrições de PR ou comentários no código. Esta regra vale acima de qualquer padrão de atribuição.
 - Mensagens de commit em português.
 
+## Código
+
+- Não escreva comentários no código (C#, Python, HTML, CSS, JS ou arquivos de configuração), nem comentários de documentação `///` ou docstrings.
+
 ## Projeto
 
 - Jogo em C# com KNI (compatível com XNA/MonoGame): código compartilhado em `RiverRider.Game/`, web em `RiverRider.Blazor.GL/`, desktop em `RiverRider.SDL2.GL/`, testes em `RiverRider.Tests/`.

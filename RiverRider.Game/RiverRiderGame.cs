@@ -19,13 +19,8 @@ namespace RiverRider
         GameOver,
     }
 
-    /// <summary>
-    /// Jogo principal, compartilhado entre desktop e web. Cada plataforma tem uma subclasse
-    /// PlatformRiverRiderGame com os ajustes específicos dela.
-    /// </summary>
     public class RiverRiderGame : Game
     {
-        /// <summary>Resolução lógica do jogo. A imagem é escalada para caber na janela/aba.</summary>
         public const int VirtualWidth = 800;
         public const int VirtualHeight = 600;
 
@@ -48,7 +43,6 @@ namespace RiverRider
         int _highScore;
         bool _newHighScore;
 
-        /// <summary>Se a plataforma permite fechar o jogo (no navegador, não).</summary>
         public bool CanExit { get; protected set; } = true;
 
         public RiverRiderGame()
@@ -57,15 +51,9 @@ namespace RiverRider
             Content.RootDirectory = "Content";
             IsMouseVisible = true;
 
-            // Teclas chegam por evento assim que são apertadas: um toque rápido, que começa e
-            // termina entre dois quadros, não se perde (ver InputState).
             Window.KeyDown += (sender, e) => _input.QueueKeyPress(e.Key);
         }
 
-        /// <summary>
-        /// Avisa um clique/toque no momento em que acontece, em pixels da janela. Usado pela versão
-        /// web, onde um toque rápido pode começar e terminar entre dois quadros.
-        /// </summary>
         public void QueuePointerPress(float screenX, float screenY) =>
             _input.QueuePointerPress(new Vector2(screenX, screenY));
 
@@ -106,7 +94,6 @@ namespace RiverRider
         protected override void Update(GameTime gameTime)
         {
             float dt = (float)gameTime.ElapsedGameTime.TotalSeconds;
-            // Evita saltos enormes quando a aba do navegador volta do segundo plano.
             dt = Math.Min(dt, 1f / 20f);
 
             UpdateSceneDestination();
@@ -193,14 +180,13 @@ namespace RiverRider
                 return;
 
             try { Exit(); }
-            catch (PlatformNotSupportedException) { /* plataforma sem "sair" */ }
+            catch (PlatformNotSupportedException) { }
         }
 
         protected override void Draw(GameTime gameTime)
         {
             UpdateSceneDestination();
 
-            // 1) Desenha o jogo na resolução virtual (800x600).
             GraphicsDevice.SetRenderTarget(_scene);
             GraphicsDevice.Clear(Color.Black);
             _spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.LinearClamp,
@@ -231,7 +217,6 @@ namespace RiverRider
 
             _spriteBatch.End();
 
-            // 2) Escala a cena para a janela, mantendo a proporção (barras pretas nas sobras).
             GraphicsDevice.SetRenderTarget(null);
             GraphicsDevice.Clear(Color.Black);
             _spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.Opaque, SamplerState.LinearClamp,
@@ -291,7 +276,6 @@ namespace RiverRider
             _font.DrawCentered(_spriteBatch, "CLIQUE OU ENTER PARA VOLTAR", cx, 524, 2, HighlightColor);
         }
 
-        /// <summary>Desenha uma textura inteira dentro de um quadrado, mantendo a proporção.</summary>
         void DrawIcon(Texture2D texture, Vector2 center, float box)
         {
             float scale = Math.Min(box / texture.Width, box / texture.Height);
@@ -352,7 +336,6 @@ namespace RiverRider
             _spriteBatch.Draw(_assets.Pixel, new Rectangle(area.Right - border, area.Y, border, area.Height), edge);
         }
 
-        /// <summary>Calcula onde a cena 800x600 cabe na janela atual, centralizada.</summary>
         void UpdateSceneDestination()
         {
             PresentationParameters pp = GraphicsDevice.PresentationParameters;
@@ -365,7 +348,6 @@ namespace RiverRider
             _sceneDestination = new Rectangle((backWidth - width) / 2, (backHeight - height) / 2, width, height);
         }
 
-        /// <summary>Converte uma posição da janela (mouse/toque) para coordenadas virtuais.</summary>
         Vector2 ScreenToVirtual(Vector2 screen)
         {
             if (_sceneDestination.Width == 0 || _sceneDestination.Height == 0)

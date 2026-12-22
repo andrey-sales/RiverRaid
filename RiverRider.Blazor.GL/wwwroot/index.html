@@ -27,7 +27,6 @@
 
     <script src="_framework/blazor.webassembly.js"></script>
 
-    <!-- Scripts do KNI: as versões acompanham os pacotes nkast.Wasm.* do KNI 4.3.9001 -->
     <script src="_content/nkast.Wasm.JSInterop/js/JSObject.10.0.3.js"></script>
     <script src="_content/nkast.Wasm.Dom/js/Window.10.0.3.js"></script>
     <script src="_content/nkast.Wasm.Dom/js/Document.10.0.3.js"></script>
@@ -57,8 +56,6 @@
             canvas.height = holder.clientHeight;
             canvas.addEventListener("contextmenu", e => e.preventDefault());
 
-            // Avisa o jogo de cada clique/toque na hora em que acontece. Sem isso, um toque mais
-            // rápido que um quadro (começa e termina entre duas leituras) seria ignorado.
             canvas.addEventListener("pointerdown", function (event)
             {
                 if (event.button !== 0)
@@ -74,7 +71,6 @@
 
         window.addEventListener("keydown", function (event)
         {
-            // Evita que setas e espaço rolem a página (ex.: quando embutido no itch.io).
             if ([32, 37, 38, 39, 40].indexOf(event.keyCode) > -1)
                 event.preventDefault();
         });

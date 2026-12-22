@@ -3,19 +3,13 @@ using Microsoft.Xna.Framework.Graphics;
 
 namespace RiverRider.Gameplay
 {
-    /// <summary>
-    /// Base de tudo que se move na tela. Substitui as threads do jogo original:
-    /// o movimento agora acontece em Update, proporcional ao tempo do quadro.
-    /// </summary>
     public abstract class Entity
     {
-        /// <summary>Centro do objeto, em coordenadas virtuais.</summary>
         public Vector2 Position;
         public Vector2 Velocity;
         public Vector2 Size;
         public bool Active = true;
 
-        /// <summary>Fração do tamanho usada na colisão (sprites têm bordas transparentes).</summary>
         protected Vector2 HitboxScale = new Vector2(0.8f, 0.8f);
 
         public Rectangle Bounds => FromCenter(Position, Size);
@@ -42,7 +36,6 @@ namespace RiverRider.Gameplay
 
         public Player()
         {
-            // Sprite 128x144.
             Size = new Vector2(64, 72);
             HitboxScale = new Vector2(0.55f, 0.8f);
         }
@@ -58,26 +51,22 @@ namespace RiverRider.Gameplay
         {
             Position = position;
             Velocity = new Vector2(0, -Speed);
-            // Sprite 24x64.
             Size = new Vector2(12, 32);
             HitboxScale = new Vector2(1f, 1f);
         }
     }
 
-    /// <summary>Projétil disparado por inimigos.</summary>
     public sealed class EnemyBullet : Entity
     {
         public EnemyBullet(Vector2 position, Vector2 velocity)
         {
             Position = position;
             Velocity = velocity;
-            // Sprite 24x24.
             Size = new Vector2(16, 16);
             HitboxScale = new Vector2(0.6f, 0.6f);
         }
     }
 
-    /// <summary>Nuvem decorativa que passa por cima de tudo, sem colisão.</summary>
     public sealed class Cloud : Entity
     {
         public readonly float Opacity;
@@ -91,7 +80,6 @@ namespace RiverRider.Gameplay
         }
     }
 
-    /// <summary>Explosão simples: um brilho que cresce e some.</summary>
     public sealed class Explosion
     {
         public const float Duration = 0.45f;

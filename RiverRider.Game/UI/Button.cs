@@ -5,7 +5,6 @@ using RiverRider.Input;
 
 namespace RiverRider.UI
 {
-    /// <summary>Botão de menu com imagem normal e imagem de destaque (mouse em cima).</summary>
     public sealed class Button
     {
         readonly Texture2D _normal;
@@ -23,7 +22,6 @@ namespace RiverRider.UI
             _onClick = onClick;
         }
 
-        /// <summary>Atualiza o destaque e dispara a ação no clique. Retorna true se foi clicado.</summary>
         public bool Update(InputState input)
         {
             var pointer = new Point((int)input.Pointer.X, (int)input.Pointer.Y);

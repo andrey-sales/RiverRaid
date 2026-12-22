@@ -8,13 +8,11 @@ using RiverRider.Input;
 
 namespace RiverRider.Gameplay
 {
-    /// <summary>Uma partida: jogador, inimigos, tiros, cenário e pontuação.</summary>
     public sealed class World : IBattlefield
     {
         const float BackgroundSpeed = 180f;
         const float DeathDelay = 1.3f;
 
-        // A partir de quantos segundos cada inimigo começa a aparecer.
         const float HelicopterFrom = 10f;
         const float InterceptorFrom = 20f;
         const float GunboatFrom = 30f;
@@ -40,13 +38,10 @@ namespace RiverRider.Gameplay
 
         public int Score { get; private set; }
 
-        /// <summary>Tempo de partida, em segundos. Controla a dificuldade.</summary>
         public float Elapsed { get; private set; }
 
-        /// <summary>A partida acabou e a animação da explosão do jogador já terminou.</summary>
         public bool IsOver => !_player.Alive && _deathTimer <= 0f;
 
-        // IBattlefield
         public Vector2 PlayerPosition => _player.Position;
         public bool PlayerAlive => _player.Alive;
         public float ScrollSpeed => BackgroundSpeed;
@@ -55,15 +50,12 @@ namespace RiverRider.Gameplay
         public void FireEnemyBullet(Vector2 position, Vector2 velocity) =>
             _enemyBullets.Add(new EnemyBullet(position, velocity));
 
-        // Acesso para os testes (RiverRider.Tests).
         internal IReadOnlyList<Enemy> Enemies => _enemies;
         internal IReadOnlyList<Bullet> Bullets => _bullets;
         internal IReadOnlyList<EnemyBullet> EnemyBullets => _enemyBullets;
         internal void AddEnemy(Enemy enemy) => _enemies.Add(enemy);
         internal void MovePlayer(Vector2 position) => _player.Position = position;
 
-        /// <param name="assets">Texturas, usadas só em <see cref="Draw"/>.</param>
-        /// <param name="random">Sorteios da partida; os testes passam um com semente fixa.</param>
         public World(GameAssets assets, Random random = null)
         {
             _assets = assets;
@@ -112,7 +104,6 @@ namespace RiverRider.Gameplay
             foreach (Cloud cloud in _clouds)
                 cloud.Update(dt);
 
-            // Inimigos podem atirar durante o Tick: os tiros vão para outra lista.
             foreach (Enemy enemy in _enemies)
                 enemy.Tick(dt, this);
 
@@ -137,7 +128,6 @@ namespace RiverRider.Gameplay
 
             Vector2 movement = new Vector2(direction.X * Player.HorizontalSpeed, direction.Y * Player.VerticalSpeed) * dt;
 
-            // Toque: o avião segue o dedo (um pouco acima dele, para o dedo não cobrir o avião).
             if (input.IsTouching)
             {
                 Vector2 target = input.Pointer - new Vector2(0, 70);
@@ -156,7 +146,6 @@ namespace RiverRider.Gameplay
             _player.Position.Y = MathHelper.Clamp(_player.Position.Y, halfH + 40, RiverRiderGame.VirtualHeight - halfH);
 
             _player.FireTimer -= dt;
-            // WasPressed garante o tiro mesmo num toque rápido em Espaço (mais curto que um quadro).
             bool wantsToFire = input.IsDown(Keys.Space) || input.WasPressed(Keys.Space) || input.IsTouching;
             if (wantsToFire && _player.FireTimer <= 0f)
             {
@@ -165,8 +154,6 @@ namespace RiverRider.Gameplay
             }
         }
 
-        // ------------------------------------------------------------ inimigos
-
         void SpawnEnemies(float dt)
         {
             if (Elapsed >= _nextBomberAt)
@@ -174,7 +161,6 @@ namespace RiverRider.Gameplay
                 _nextBomberAt += BomberInterval;
                 float x = 200 + (float)_random.NextDouble() * (RiverRiderGame.VirtualWidth - 400);
                 _enemies.Add(new Bomber(new Vector2(x, -90)));
-                // Um respiro: o bombardeiro já é ameaça suficiente por um instante.
                 _enemyTimer = Math.Max(_enemyTimer, 1.5f);
             }
 
@@ -182,7 +168,6 @@ namespace RiverRider.Gameplay
             if (_enemyTimer > 0f)
                 return;
 
-            // Começa com um inimigo a cada 1,2 s e acelera até 0,4 s.
             float interval = Math.Max(0.4f, 1.2f - Elapsed * 0.012f);
             _enemyTimer = interval * (0.7f + (float)_random.NextDouble() * 0.6f);
 
@@ -252,8 +237,6 @@ namespace RiverRider.Gameplay
             _clouds.Add(new Cloud(new Vector2(x, -size / 2f), size, speed, opacity));
         }
 
-        // ------------------------------------------------------------ colisões
-
         void HandleCollisions()
         {
             foreach (Bullet bullet in _bullets)
@@ -310,7 +293,6 @@ namespace RiverRider.Gameplay
 
             if (enemy is Bomber)
             {
-                // Explosão em cadeia para o inimigo grande.
                 _explosions.Add(new Explosion(enemy.Position + new Vector2(-60, 5), 110));
                 _explosions.Add(new Explosion(enemy.Position + new Vector2(60, -5), 110));
             }
@@ -332,18 +314,14 @@ namespace RiverRider.Gameplay
             _clouds.RemoveAll(c => !screen.Intersects(c.Bounds));
         }
 
-        // ------------------------------------------------------------ desenho
-
         public void Draw(SpriteBatch sb)
         {
             DrawBackground(sb, _assets.Background, _backgroundOffset);
 
-            // Superfície (barcos) fica por baixo de tudo que voa.
             foreach (Enemy enemy in _enemies)
                 if (enemy.IsGround)
                     enemy.Draw(sb, _assets);
 
-            // Sombras dos aviões no chão.
             foreach (Enemy enemy in _enemies)
                 enemy.DrawShadow(sb, _assets);
             if (_player.Alive)
@@ -372,7 +350,6 @@ namespace RiverRider.Gameplay
                 sb.Draw(_assets.Cloud, cloud.Bounds, Color.White * cloud.Opacity);
         }
 
-        /// <summary>Desenha o fundo duas vezes, uma acima da outra, para rolar sem emendas.</summary>
         public static void DrawBackground(SpriteBatch sb, Texture2D texture, float offset)
         {
             int w = RiverRiderGame.VirtualWidth;
