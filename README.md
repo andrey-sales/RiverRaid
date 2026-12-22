@@ -2,8 +2,6 @@
 
 Shooter vertical em C#: pilote o avião sobre o rio, destrua aviões inimigos e mísseis e não deixe nada te atingir.
 
-![Prévia do jogo](docs/preview.png)
-
 Reescrita do projeto original em XNA 3.x (2010), agora com [KNI](https://github.com/kniEngine/kni), um sucessor do XNA compatível com MonoGame que roda no **navegador (WebAssembly + WebGL)** e no **desktop**.
 
 ## Estrutura
@@ -15,7 +13,6 @@ Reescrita do projeto original em XNA 3.x (2010), agora com [KNI](https://github.
 | `RiverRider.SDL2.GL/` | Versão desktop (Windows, macOS, Linux) |
 | `RiverRiderContent/` | Sprites (PNG) e o arquivo `.mgcb` do pipeline de conteúdo |
 | `tools/sprites/` | Script que gera os sprites a partir de SVG |
-| `legacy/` | Código XNA original, guardado só como referência |
 
 ## Como rodar
 
