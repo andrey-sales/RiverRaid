@@ -221,14 +221,17 @@ namespace RiverRider.Gameplay
         {
             DrawBackground(sb, _assets.Background, _backgroundOffset);
 
+            // Sombras primeiro, para ficarem por baixo de tudo que voa.
+            foreach (Enemy enemy in _enemies)
+                DrawShadow(sb, TextureOf(enemy), enemy);
+            if (_player.Alive)
+                DrawShadow(sb, _assets.Player, _player);
+
             foreach (Bullet bullet in _bullets)
                 sb.Draw(_assets.Bullet, bullet.Bounds, Color.White);
 
             foreach (Enemy enemy in _enemies)
-            {
-                Texture2D texture = enemy.Kind == EnemyKind.Plane ? _assets.EnemyPlane : _assets.Missile;
-                sb.Draw(texture, enemy.Bounds, Color.White);
-            }
+                sb.Draw(TextureOf(enemy), enemy.Bounds, Color.White);
 
             if (_player.Alive)
                 sb.Draw(_assets.Player, _player.Bounds, Color.White);
@@ -238,6 +241,18 @@ namespace RiverRider.Gameplay
 
             foreach (Cloud cloud in _clouds)
                 sb.Draw(_assets.Cloud, cloud.Bounds, Color.White * cloud.Opacity);
+        }
+
+        Texture2D TextureOf(Enemy enemy) =>
+            enemy.Kind == EnemyKind.Plane ? _assets.EnemyPlane : _assets.Missile;
+
+        /// <summary>Sombra no chão: o próprio sprite em preto translúcido, deslocado e menor.</summary>
+        static void DrawShadow(SpriteBatch sb, Texture2D texture, Entity entity)
+        {
+            Vector2 size = entity.Size * 0.85f;
+            Vector2 center = entity.Position + new Vector2(18, 26);
+            var rect = new Rectangle((int)(center.X - size.X / 2f), (int)(center.Y - size.Y / 2f), (int)size.X, (int)size.Y);
+            sb.Draw(texture, rect, Color.Black * 0.28f);
         }
 
         /// <summary>Desenha o fundo duas vezes, uma acima da outra, para rolar sem emendas.</summary>

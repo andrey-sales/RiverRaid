@@ -42,8 +42,8 @@ namespace RiverRider.Gameplay
 
         public Player()
         {
-            // O sprite original tem proporção 189x302.
-            Size = new Vector2(50, 80);
+            // Sprite 128x144.
+            Size = new Vector2(64, 72);
             HitboxScale = new Vector2(0.55f, 0.8f);
         }
 
@@ -58,7 +58,8 @@ namespace RiverRider.Gameplay
         {
             Position = position;
             Velocity = new Vector2(0, -Speed);
-            Size = new Vector2(10, 28);
+            // Sprite 24x64.
+            Size = new Vector2(12, 32);
             HitboxScale = new Vector2(1f, 1f);
         }
     }
@@ -84,14 +85,15 @@ namespace RiverRider.Gameplay
 
             if (kind == EnemyKind.Plane)
             {
-                Size = new Vector2(50, 80);
+                // Sprite 128x144.
+                Size = new Vector2(64, 72);
                 HitboxScale = new Vector2(0.55f, 0.8f);
             }
             else
             {
-                // Sprite original 134x54.
-                Size = new Vector2(76, 30);
-                HitboxScale = new Vector2(0.85f, 0.6f);
+                // Sprite 170x56 (inclui a chama do motor à direita).
+                Size = new Vector2(85, 28);
+                HitboxScale = new Vector2(0.7f, 0.55f);
             }
         }
 
