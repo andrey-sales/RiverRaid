@@ -1,0 +1,43 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.14.36930.0
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "RiverRider.Platforms", "RiverRider.Platforms", "{794DC724-B393-45C1-8CFC-0788C42CD5B5}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RiverRider.Game", "RiverRider.Game\RiverRider.Game.csproj", "{AE694C1E-C664-45BA-9CF5-2AF3A8EFB36C}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RiverRider.SDL2.GL", "RiverRider.SDL2.GL\RiverRider.SDL2.GL.csproj", "{B6498889-0D17-466F-AE3D-081D3A3D79B9}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RiverRider.Blazor.GL", "RiverRider.Blazor.GL\RiverRider.Blazor.GL.csproj", "{A7622526-9CC9-4660-A9F3-3211FF45C40A}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{AE694C1E-C664-45BA-9CF5-2AF3A8EFB36C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{AE694C1E-C664-45BA-9CF5-2AF3A8EFB36C}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{AE694C1E-C664-45BA-9CF5-2AF3A8EFB36C}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{AE694C1E-C664-45BA-9CF5-2AF3A8EFB36C}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B6498889-0D17-466F-AE3D-081D3A3D79B9}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B6498889-0D17-466F-AE3D-081D3A3D79B9}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B6498889-0D17-466F-AE3D-081D3A3D79B9}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B6498889-0D17-466F-AE3D-081D3A3D79B9}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A7622526-9CC9-4660-A9F3-3211FF45C40A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A7622526-9CC9-4660-A9F3-3211FF45C40A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A7622526-9CC9-4660-A9F3-3211FF45C40A}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A7622526-9CC9-4660-A9F3-3211FF45C40A}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{B6498889-0D17-466F-AE3D-081D3A3D79B9} = {794DC724-B393-45C1-8CFC-0788C42CD5B5}
+		{A7622526-9CC9-4660-A9F3-3211FF45C40A} = {794DC724-B393-45C1-8CFC-0788C42CD5B5}
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {4B85057B-965B-4EC4-8E80-7FFD3D0B7087}
+	EndGlobalSection
+EndGlobal

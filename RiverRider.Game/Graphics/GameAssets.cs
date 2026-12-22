@@ -1,0 +1,81 @@
+using System;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Content;
+using Microsoft.Xna.Framework.Graphics;
+
+namespace RiverRider.Graphics
+{
+    /// <summary>Todas as texturas do jogo, carregadas uma única vez.</summary>
+    public sealed class GameAssets
+    {
+        public Texture2D Background { get; private set; }
+        public Texture2D MenuBackground { get; private set; }
+        public Texture2D Player { get; private set; }
+        public Texture2D EnemyPlane { get; private set; }
+        public Texture2D Missile { get; private set; }
+        public Texture2D Bullet { get; private set; }
+        public Texture2D Cloud { get; private set; }
+
+        public Texture2D ButtonPlay { get; private set; }
+        public Texture2D ButtonPlayHover { get; private set; }
+        public Texture2D ButtonHelp { get; private set; }
+        public Texture2D ButtonHelpHover { get; private set; }
+        public Texture2D ButtonExit { get; private set; }
+        public Texture2D ButtonExitHover { get; private set; }
+
+        /// <summary>Textura 1x1 branca, usada para retângulos e para a fonte.</summary>
+        public Texture2D Pixel { get; private set; }
+
+        /// <summary>Brilho radial gerado em código, usado nas explosões.</summary>
+        public Texture2D Glow { get; private set; }
+
+        public static GameAssets Load(ContentManager content, GraphicsDevice device)
+        {
+            var a = new GameAssets
+            {
+                Background = content.Load<Texture2D>("Textures/background"),
+                MenuBackground = content.Load<Texture2D>("Textures/menu"),
+                Player = content.Load<Texture2D>("Textures/player"),
+                EnemyPlane = content.Load<Texture2D>("Textures/enemy_plane"),
+                Missile = content.Load<Texture2D>("Textures/missile"),
+                Bullet = content.Load<Texture2D>("Textures/bullet"),
+                Cloud = content.Load<Texture2D>("Textures/cloud"),
+                ButtonPlay = content.Load<Texture2D>("Textures/btn_play"),
+                ButtonPlayHover = content.Load<Texture2D>("Textures/btn_play_hover"),
+                ButtonHelp = content.Load<Texture2D>("Textures/btn_help"),
+                ButtonHelpHover = content.Load<Texture2D>("Textures/btn_help_hover"),
+                ButtonExit = content.Load<Texture2D>("Textures/btn_exit"),
+                ButtonExitHover = content.Load<Texture2D>("Textures/btn_exit_hover"),
+            };
+
+            a.Pixel = new Texture2D(device, 1, 1);
+            a.Pixel.SetData(new[] { Color.White });
+
+            a.Glow = CreateGlow(device, 64);
+            return a;
+        }
+
+        static Texture2D CreateGlow(GraphicsDevice device, int size)
+        {
+            var data = new Color[size * size];
+            float radius = size / 2f;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = (x + 0.5f - radius) / radius;
+                    float dy = (y + 0.5f - radius) / radius;
+                    float d = (float)Math.Sqrt(dx * dx + dy * dy);
+                    float alpha = MathHelper.Clamp(1f - d, 0f, 1f);
+                    alpha *= alpha;
+                    // Alfa pré-multiplicado, como as texturas do pipeline.
+                    data[y * size + x] = new Color(alpha, alpha, alpha, alpha);
+                }
+            }
+
+            var texture = new Texture2D(device, size, size);
+            texture.SetData(data);
+            return texture;
+        }
+    }
+}
