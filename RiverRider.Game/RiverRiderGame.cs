@@ -245,33 +245,47 @@ namespace RiverRider
         void DrawInstructions()
         {
             DrawMenuBackground();
-            DrawPanel(new Rectangle(70, 90, 660, 430));
+            DrawPanel(new Rectangle(50, 70, 700, 490));
 
             float cx = VirtualWidth / 2f;
-            _font.DrawCentered(_spriteBatch, "COMO JOGAR", cx, 120, 5, HighlightColor);
+            _font.DrawCentered(_spriteBatch, "COMO JOGAR", cx, 92, 5, HighlightColor);
 
-            string[] lines =
+            _font.DrawCentered(_spriteBatch, "SETAS OU WASD: MOVER   ESPAÇO: ATIRAR", cx, 152, 2, TextColor);
+            _font.DrawCentered(_spriteBatch, "ESC OU P: PAUSAR   CELULAR: ARRASTE O DEDO", cx, 176, 2, TextColor);
+
+            var rows = new (Texture2D Icon, string Name, string Description, int Points)[]
             {
-                "SETAS OU WASD: MOVER O AVIÃO",
-                "ESPAÇO: ATIRAR",
-                "ESC OU P: PAUSAR",
-                "",
-                "CELULAR: ARRASTE O DEDO PARA",
-                "MOVER. O TIRO É AUTOMÁTICO.",
-                "",
-                "AVIÃO INIMIGO: 10 PONTOS",
-                "MÍSSIL: 20 PONTOS",
-                "UMA BATIDA E O JOGO ACABA!",
+                (_assets.EnemyPlane, "CAÇA", "DESCE RETO", 10),
+                (_assets.Missile, "MÍSSIL", "CRUZA NA DIAGONAL", 20),
+                (_assets.Helicopter, "HELICÓPTERO", "ZIGUEZAGUE E TIRO", 15),
+                (_assets.Interceptor, "INTERCEPTADOR", "PERSEGUE VOCÊ", 15),
+                (_assets.Gunboat, "LANCHA", "MIRA EM VOCÊ DO RIO", 25),
+                (_assets.Bomber, "BOMBARDEIRO", "RESISTENTE, TIRO DUPLO", 60),
             };
 
-            float y = 200;
-            foreach (string line in lines)
+            float y = 226;
+            foreach (var row in rows)
             {
-                _font.DrawCentered(_spriteBatch, line, cx, y, 3, TextColor);
-                y += 28;
+                DrawIcon(row.Icon, new Vector2(100, y + 7), 40);
+                _font.DrawShadowed(_spriteBatch, row.Name, new Vector2(135, y), 2, HighlightColor);
+                _font.DrawShadowed(_spriteBatch, row.Description, new Vector2(330, y), 2, TextColor);
+
+                string points = row.Points + " PTS";
+                float px = 735 - _font.Measure(points, 2);
+                _font.DrawShadowed(_spriteBatch, points, new Vector2(px, y), 2, TextColor);
+                y += 42;
             }
 
-            _font.DrawCentered(_spriteBatch, "CLIQUE OU ENTER PARA VOLTAR", cx, 480, 2, HighlightColor);
+            _font.DrawCentered(_spriteBatch, "UMA BATIDA OU UM TIRO E O JOGO ACABA!", cx, 492, 2, new Color(255, 120, 100));
+            _font.DrawCentered(_spriteBatch, "CLIQUE OU ENTER PARA VOLTAR", cx, 524, 2, HighlightColor);
+        }
+
+        /// <summary>Desenha uma textura inteira dentro de um quadrado, mantendo a proporção.</summary>
+        void DrawIcon(Texture2D texture, Vector2 center, float box)
+        {
+            float scale = Math.Min(box / texture.Width, box / texture.Height);
+            var origin = new Vector2(texture.Width / 2f, texture.Height / 2f);
+            _spriteBatch.Draw(texture, center, null, Color.White, 0f, origin, scale, SpriteEffects.None, 0f);
         }
 
         void DrawMenuBackground()

@@ -9,24 +9,34 @@ using RiverRider.Input;
 namespace RiverRider.Gameplay
 {
     /// <summary>Uma partida: jogador, inimigos, tiros, cenário e pontuação.</summary>
-    public sealed class World
+    public sealed class World : IBattlefield
     {
         const float BackgroundSpeed = 180f;
         const float DeathDelay = 1.3f;
+
+        // A partir de quantos segundos cada inimigo começa a aparecer.
+        const float HelicopterFrom = 10f;
+        const float InterceptorFrom = 20f;
+        const float GunboatFrom = 30f;
+        const float FirstBomberAt = 45f;
+        const float BomberInterval = 35f;
 
         readonly GameAssets _assets;
         readonly Random _random = new Random();
 
         readonly List<Bullet> _bullets = new List<Bullet>();
+        readonly List<EnemyBullet> _enemyBullets = new List<EnemyBullet>();
         readonly List<Enemy> _enemies = new List<Enemy>();
         readonly List<Cloud> _clouds = new List<Cloud>();
         readonly List<Explosion> _explosions = new List<Explosion>();
+        readonly List<(float Weight, Func<float, Enemy> Create)> _spawnTable = new List<(float, Func<float, Enemy>)>();
 
         Player _player;
         float _backgroundOffset;
         float _enemyTimer;
         float _cloudTimer;
         float _deathTimer;
+        float _nextBomberAt;
 
         public int Score { get; private set; }
 
@@ -35,6 +45,15 @@ namespace RiverRider.Gameplay
 
         /// <summary>A partida acabou e a animação da explosão do jogador já terminou.</summary>
         public bool IsOver => !_player.Alive && _deathTimer <= 0f;
+
+        // IBattlefield
+        public Vector2 PlayerPosition => _player.Position;
+        public bool PlayerAlive => _player.Alive;
+        public float ScrollSpeed => BackgroundSpeed;
+        public float BackgroundOffset => _backgroundOffset;
+
+        public void FireEnemyBullet(Vector2 position, Vector2 velocity) =>
+            _enemyBullets.Add(new EnemyBullet(position, velocity));
 
         public World(GameAssets assets)
         {
@@ -45,6 +64,7 @@ namespace RiverRider.Gameplay
         public void Reset()
         {
             _bullets.Clear();
+            _enemyBullets.Clear();
             _enemies.Clear();
             _clouds.Clear();
             _explosions.Clear();
@@ -59,6 +79,7 @@ namespace RiverRider.Gameplay
             _enemyTimer = 1.0f;
             _cloudTimer = 0.5f;
             _deathTimer = 0f;
+            _nextBomberAt = FirstBomberAt;
         }
 
         public void Update(float dt, InputState input)
@@ -74,9 +95,16 @@ namespace RiverRider.Gameplay
             SpawnEnemies(dt);
             SpawnClouds(dt);
 
-            UpdateList(_bullets, dt);
-            UpdateList(_enemies, dt);
-            UpdateList(_clouds, dt);
+            foreach (Bullet bullet in _bullets)
+                bullet.Update(dt);
+            foreach (EnemyBullet bullet in _enemyBullets)
+                bullet.Update(dt);
+            foreach (Cloud cloud in _clouds)
+                cloud.Update(dt);
+
+            // Inimigos podem atirar durante o Tick: os tiros vão para outra lista.
+            foreach (Enemy enemy in _enemies)
+                enemy.Tick(dt, this);
 
             for (int i = _explosions.Count - 1; i >= 0; i--)
             {
@@ -126,31 +154,78 @@ namespace RiverRider.Gameplay
             }
         }
 
+        // ------------------------------------------------------------ inimigos
+
         void SpawnEnemies(float dt)
         {
+            if (Elapsed >= _nextBomberAt)
+            {
+                _nextBomberAt += BomberInterval;
+                float x = 200 + (float)_random.NextDouble() * (RiverRiderGame.VirtualWidth - 400);
+                _enemies.Add(new Bomber(new Vector2(x, -90)));
+                // Um respiro: o bombardeiro já é ameaça suficiente por um instante.
+                _enemyTimer = Math.Max(_enemyTimer, 1.5f);
+            }
+
             _enemyTimer -= dt;
             if (_enemyTimer > 0f)
                 return;
 
-            // Começa com um inimigo a cada 1,2 s e acelera até 0,35 s.
-            float interval = Math.Max(0.35f, 1.2f - Elapsed * 0.015f);
+            // Começa com um inimigo a cada 1,2 s e acelera até 0,4 s.
+            float interval = Math.Max(0.4f, 1.2f - Elapsed * 0.012f);
             _enemyTimer = interval * (0.7f + (float)_random.NextDouble() * 0.6f);
 
             float speedBoost = Math.Min(Elapsed * 2f, 160f);
-
-            if (_random.NextDouble() < 0.35)
-            {
-                float y = 40 + (float)_random.NextDouble() * 300;
-                var velocity = new Vector2(-(240 + speedBoost), 70 + speedBoost * 0.3f);
-                _enemies.Add(new Enemy(EnemyKind.Missile, new Vector2(RiverRiderGame.VirtualWidth + 50, y), velocity));
-            }
-            else
-            {
-                float x = 60 + (float)_random.NextDouble() * (RiverRiderGame.VirtualWidth - 120);
-                var velocity = new Vector2(0, 200 + speedBoost);
-                _enemies.Add(new Enemy(EnemyKind.Plane, new Vector2(x, -50), velocity));
-            }
+            _enemies.Add(PickEnemy()(speedBoost));
         }
+
+        Func<float, Enemy> PickEnemy()
+        {
+            _spawnTable.Clear();
+            AddSpawn(5f, NewPlane);
+            AddSpawn(3f, NewMissile);
+            if (Elapsed >= HelicopterFrom) AddSpawn(2.5f, NewHelicopter);
+            if (Elapsed >= InterceptorFrom) AddSpawn(2.5f, NewInterceptor);
+            if (Elapsed >= GunboatFrom) AddSpawn(1.5f, NewGunboat);
+
+            float total = 0f;
+            foreach (var entry in _spawnTable)
+                total += entry.Weight;
+
+            float roll = (float)_random.NextDouble() * total;
+            foreach (var entry in _spawnTable)
+            {
+                roll -= entry.Weight;
+                if (roll <= 0f)
+                    return entry.Create;
+            }
+
+            return _spawnTable[0].Create;
+        }
+
+        void AddSpawn(float weight, Func<float, Enemy> create) => _spawnTable.Add((weight, create));
+
+        float RandomX(float margin) =>
+            margin + (float)_random.NextDouble() * (RiverRiderGame.VirtualWidth - 2 * margin);
+
+        Enemy NewPlane(float boost) =>
+            new EnemyPlane(new Vector2(RandomX(60), -50), 200 + boost);
+
+        Enemy NewMissile(float boost)
+        {
+            float y = 40 + (float)_random.NextDouble() * 300;
+            var velocity = new Vector2(-(240 + boost), 70 + boost * 0.3f);
+            return new EnemyMissile(new Vector2(RiverRiderGame.VirtualWidth + 50, y), velocity);
+        }
+
+        Enemy NewHelicopter(float boost) =>
+            new Helicopter(new Vector2(RandomX(160), -60), (float)(_random.NextDouble() * Math.PI * 2));
+
+        Enemy NewInterceptor(float boost) =>
+            new Interceptor(new Vector2(RandomX(80), -50), 260 + boost * 0.5f);
+
+        Enemy NewGunboat(float boost) =>
+            new Gunboat(-70, 0.3f + (float)_random.NextDouble() * 0.4f);
 
         void SpawnClouds(float dt)
         {
@@ -166,6 +241,8 @@ namespace RiverRider.Gameplay
             _clouds.Add(new Cloud(new Vector2(x, -size / 2f), size, speed, opacity));
         }
 
+        // ------------------------------------------------------------ colisões
+
         void HandleCollisions()
         {
             foreach (Bullet bullet in _bullets)
@@ -175,14 +252,15 @@ namespace RiverRider.Gameplay
 
                 foreach (Enemy enemy in _enemies)
                 {
-                    if (enemy.Active && bullet.Hitbox.Intersects(enemy.Hitbox))
-                    {
-                        bullet.Active = false;
-                        enemy.Active = false;
-                        Score += enemy.Points;
-                        _explosions.Add(new Explosion(enemy.Position, enemy.Size.X * 1.6f));
-                        break;
-                    }
+                    if (!enemy.Active || !bullet.Hitbox.Intersects(enemy.Hitbox))
+                        continue;
+
+                    bullet.Active = false;
+                    if (enemy.TakeHit(1))
+                        Destroy(enemy);
+                    else
+                        _explosions.Add(new Explosion(bullet.Position, 26));
+                    break;
                 }
             }
 
@@ -191,68 +269,96 @@ namespace RiverRider.Gameplay
 
             foreach (Enemy enemy in _enemies)
             {
-                if (enemy.Active && _player.Hitbox.Intersects(enemy.Hitbox))
+                if (enemy.Active && !enemy.IsGround && _player.Hitbox.Intersects(enemy.Hitbox))
                 {
-                    enemy.Active = false;
-                    _player.Alive = false;
-                    _deathTimer = DeathDelay;
-                    _explosions.Add(new Explosion(enemy.Position, 90));
-                    _explosions.Add(new Explosion(_player.Position, 140));
-                    break;
+                    if (enemy.TakeHit(3))
+                        Destroy(enemy, scored: false);
+                    KillPlayer();
+                    return;
+                }
+            }
+
+            foreach (EnemyBullet bullet in _enemyBullets)
+            {
+                if (bullet.Active && _player.Hitbox.Intersects(bullet.Hitbox))
+                {
+                    bullet.Active = false;
+                    KillPlayer();
+                    return;
                 }
             }
         }
 
+        void Destroy(Enemy enemy, bool scored = true)
+        {
+            enemy.Active = false;
+            if (scored)
+                Score += enemy.Points;
+
+            _explosions.Add(new Explosion(enemy.Position, enemy.Size.X * 1.6f));
+
+            if (enemy is Bomber)
+            {
+                // Explosão em cadeia para o inimigo grande.
+                _explosions.Add(new Explosion(enemy.Position + new Vector2(-60, 5), 110));
+                _explosions.Add(new Explosion(enemy.Position + new Vector2(60, -5), 110));
+            }
+        }
+
+        void KillPlayer()
+        {
+            _player.Alive = false;
+            _deathTimer = DeathDelay;
+            _explosions.Add(new Explosion(_player.Position, 140));
+        }
+
         void RemoveOffscreen()
         {
-            var screen = new Rectangle(-200, -300, RiverRiderGame.VirtualWidth + 400, RiverRiderGame.VirtualHeight + 500);
+            var screen = new Rectangle(-250, -300, RiverRiderGame.VirtualWidth + 500, RiverRiderGame.VirtualHeight + 550);
             _bullets.RemoveAll(b => !b.Active || !screen.Intersects(b.Bounds));
+            _enemyBullets.RemoveAll(b => !b.Active || !screen.Intersects(b.Bounds));
             _enemies.RemoveAll(e => !e.Active || !screen.Intersects(e.Bounds));
             _clouds.RemoveAll(c => !screen.Intersects(c.Bounds));
         }
 
-        static void UpdateList<T>(List<T> items, float dt) where T : Entity
-        {
-            foreach (T item in items)
-                item.Update(dt);
-        }
+        // ------------------------------------------------------------ desenho
 
         public void Draw(SpriteBatch sb)
         {
             DrawBackground(sb, _assets.Background, _backgroundOffset);
 
-            // Sombras primeiro, para ficarem por baixo de tudo que voa.
+            // Superfície (barcos) fica por baixo de tudo que voa.
             foreach (Enemy enemy in _enemies)
-                DrawShadow(sb, TextureOf(enemy), enemy);
+                if (enemy.IsGround)
+                    enemy.Draw(sb, _assets);
+
+            // Sombras dos aviões no chão.
+            foreach (Enemy enemy in _enemies)
+                enemy.DrawShadow(sb, _assets);
             if (_player.Alive)
-                DrawShadow(sb, _assets.Player, _player);
+                Enemy.DrawSprite(sb, _assets.Player, _player.Position + new Vector2(18, 26), _player.Size * 0.85f, 0f, Color.Black * 0.28f);
 
             foreach (Bullet bullet in _bullets)
                 sb.Draw(_assets.Bullet, bullet.Bounds, Color.White);
 
             foreach (Enemy enemy in _enemies)
-                sb.Draw(TextureOf(enemy), enemy.Bounds, Color.White);
+                if (!enemy.IsGround)
+                    enemy.Draw(sb, _assets);
 
             if (_player.Alive)
                 sb.Draw(_assets.Player, _player.Bounds, Color.White);
+
+            foreach (EnemyBullet bullet in _enemyBullets)
+                sb.Draw(_assets.EnemyBullet, bullet.Bounds, Color.White);
+
+            foreach (Enemy enemy in _enemies)
+                enemy.DrawHealthBar(sb, _assets.Pixel);
 
             foreach (Explosion explosion in _explosions)
                 explosion.Draw(sb, _assets.Glow);
 
             foreach (Cloud cloud in _clouds)
                 sb.Draw(_assets.Cloud, cloud.Bounds, Color.White * cloud.Opacity);
-        }
-
-        Texture2D TextureOf(Enemy enemy) =>
-            enemy.Kind == EnemyKind.Plane ? _assets.EnemyPlane : _assets.Missile;
-
-        /// <summary>Sombra no chão: o próprio sprite em preto translúcido, deslocado e menor.</summary>
-        static void DrawShadow(SpriteBatch sb, Texture2D texture, Entity entity)
-        {
-            Vector2 size = entity.Size * 0.85f;
-            Vector2 center = entity.Position + new Vector2(18, 26);
-            var rect = new Rectangle((int)(center.X - size.X / 2f), (int)(center.Y - size.Y / 2f), (int)size.X, (int)size.Y);
-            sb.Draw(texture, rect, Color.Black * 0.28f);
         }
 
         /// <summary>Desenha o fundo duas vezes, uma acima da outra, para rolar sem emendas.</summary>

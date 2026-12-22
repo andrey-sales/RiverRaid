@@ -47,11 +47,20 @@ dotnet publish RiverRider.Blazor.GL -c Release -o publish
 | Atirar | Espaço | Automático enquanto toca |
 | Pausar | Esc ou P | — |
 
-## Pontuação
+## Inimigos
 
-- Avião inimigo: 10 pontos
-- Míssil: 20 pontos
-- Uma batida e o jogo acaba. A dificuldade aumenta com o tempo.
+Novos inimigos entram conforme a partida avança.
+
+| Inimigo | A partir de | Comportamento | Vida | Pontos |
+|---|---|---|---|---|
+| Caça | início | Desce reto e rápido | 1 | 10 |
+| Míssil | início | Entra pela direita e cruza na diagonal | 1 | 20 |
+| Helicóptero | 10 s | Desce em zigue-zague e atira para baixo | 2 | 15 |
+| Interceptador | 20 s | Persegue o jogador na horizontal | 1 | 15 |
+| Lancha | 30 s | Navega pelo rio e mira no jogador com uma torre | 3 | 25 |
+| Bombardeiro | 45 s, depois a cada 35 s | Grande e lento, dispara em dupla | 10 | 60 |
+
+O avião passa por cima da lancha, mas os tiros dela acertam. Uma batida ou um tiro e o jogo acaba, e a frequência de inimigos aumenta com o tempo.
 
 ## Sprites
 

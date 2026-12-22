@@ -20,7 +20,7 @@ namespace RiverRider.Gameplay
 
         public Rectangle Bounds => FromCenter(Position, Size);
 
-        public Rectangle Hitbox => FromCenter(Position, Size * HitboxScale);
+        public virtual Rectangle Hitbox => FromCenter(Position, Size * HitboxScale);
 
         public virtual void Update(float dt)
         {
@@ -64,40 +64,17 @@ namespace RiverRider.Gameplay
         }
     }
 
-    public enum EnemyKind
+    /// <summary>Projétil disparado por inimigos.</summary>
+    public sealed class EnemyBullet : Entity
     {
-        /// <summary>Avião inimigo: desce reto e rápido.</summary>
-        Plane,
-
-        /// <summary>Míssil: entra pela direita e cruza a tela na diagonal.</summary>
-        Missile,
-    }
-
-    public sealed class Enemy : Entity
-    {
-        public readonly EnemyKind Kind;
-
-        public Enemy(EnemyKind kind, Vector2 position, Vector2 velocity)
+        public EnemyBullet(Vector2 position, Vector2 velocity)
         {
-            Kind = kind;
             Position = position;
             Velocity = velocity;
-
-            if (kind == EnemyKind.Plane)
-            {
-                // Sprite 128x144.
-                Size = new Vector2(64, 72);
-                HitboxScale = new Vector2(0.55f, 0.8f);
-            }
-            else
-            {
-                // Sprite 170x56 (inclui a chama do motor à direita).
-                Size = new Vector2(85, 28);
-                HitboxScale = new Vector2(0.7f, 0.55f);
-            }
+            // Sprite 24x24.
+            Size = new Vector2(16, 16);
+            HitboxScale = new Vector2(0.6f, 0.6f);
         }
-
-        public int Points => Kind == EnemyKind.Plane ? 10 : 20;
     }
 
     /// <summary>Nuvem decorativa que passa por cima de tudo, sem colisão.</summary>

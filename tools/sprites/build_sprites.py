@@ -332,6 +332,139 @@ def button_svg(label, hover):
     return svg(BTN_W, BTN_H, body, defs)
 
 
+# ---------------------------------------------------------------- inimigos extras
+
+def helicopter_svg():
+    """Helicóptero visto de cima, bico para baixo. O cubo do rotor fica no centro (48,56)."""
+    defs = (
+        lin("hb", [(0, "#8a9a4a"), (0.5, "#6b7a34"), (1, "#3f4a1c")], 0, 0, 1, 0)
+        + lin("hg", [(0, "#c9f1ff"), (0.5, "#3aa7e0"), (1, "#0b3d66")])
+    )
+    body = """
+  <g transform="rotate(180 48 56)">
+    <rect x="16" y="34" width="5" height="44" rx="2.5" fill="#2b2f24"/>
+    <rect x="75" y="34" width="5" height="44" rx="2.5" fill="#2b2f24"/>
+    <rect x="20" y="44" width="56" height="4" fill="#2b2f24"/>
+    <rect x="20" y="66" width="56" height="4" fill="#2b2f24"/>
+    <rect x="44.5" y="74" width="7" height="32" rx="3" fill="url(#hb)" stroke="#2b3215" stroke-width="1.2"/>
+    <rect x="32" y="96" width="32" height="7" rx="3.5" fill="#55632a" stroke="#2b3215" stroke-width="1.2"/>
+    <ellipse cx="57" cy="103" rx="2.5" ry="9" fill="#2b2f24" fill-opacity="0.6"/>
+    <ellipse cx="48" cy="54" rx="22" ry="29" fill="url(#hb)" stroke="#2b3215" stroke-width="1.5"/>
+    <ellipse cx="48" cy="36" rx="15" ry="13" fill="url(#hg)" stroke="#2b3215" stroke-width="1.2"/>
+    <ellipse cx="44" cy="32" rx="4" ry="5" fill="#ffffff" fill-opacity="0.6"/>
+    <rect x="40" y="60" width="16" height="12" rx="3" fill="#3f4a1c"/>
+    <circle cx="48" cy="56" r="5" fill="#2b2f24"/>
+  </g>
+"""
+    return svg(96, 112, body, defs)
+
+
+def rotor_svg():
+    body = """
+  <circle cx="64" cy="64" r="60" fill="#1c1f24" fill-opacity="0.12"/>
+  <g fill="#23272e" fill-opacity="0.9">
+    <rect x="60" y="4" width="8" height="120" rx="4"/>
+    <rect x="4" y="60" width="120" height="8" rx="4"/>
+  </g>
+  <circle cx="64" cy="64" r="7" fill="#3a3f47"/>
+"""
+    return svg(128, 128, body)
+
+
+def interceptor_svg():
+    """Caça leve e rápido, bico para baixo."""
+    defs = (
+        lin("ib", [(0, "#8a4fc0"), (0.5, "#5b2a86"), (1, "#2d1245")], 0, 0, 1, 0)
+        + lin("iw", [(0, "#6d36a0"), (1, "#2a0f40")])
+        + lin("ig", [(0, "#ffd0f0"), (0.5, "#ff5fb8"), (1, "#7a0f4e")])
+        + rad("if", [(0, "#e9ddff", 1), (0.45, "#a46bff", 0.9), (1, "#5b2aff", 0)])
+    )
+    body = """
+  <g transform="rotate(180 48 56)">
+    <ellipse cx="48" cy="106" rx="7" ry="6" fill="url(#if)"/>
+    <path d="M48 46 L92 94 L88 102 L48 96 L8 102 L4 94 Z" fill="url(#iw)" stroke="#1a0828" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M80 86 L92 94 L88 102 L78 100 Z" fill="#ff3fa4"/>
+    <path d="M16 86 L4 94 L8 102 L18 100 Z" fill="#ff3fa4"/>
+    <path d="M48 28 L66 42 L64 47 L48 43 L32 47 L30 42 Z" fill="url(#iw)" stroke="#1a0828" stroke-width="1.2" stroke-linejoin="round"/>
+    <path d="M48 4 C53 16 55 32 55 50 L54 100 Q48 108 42 100 L41 50 C41 32 43 16 48 4 Z" fill="url(#ib)" stroke="#1a0828" stroke-width="1.5" stroke-linejoin="round"/>
+    <ellipse cx="48" cy="32" rx="5" ry="11" fill="url(#ig)" stroke="#1a0828" stroke-width="1"/>
+    <rect x="46" y="56" width="4" height="34" rx="2" fill="#ff3fa4" fill-opacity="0.85"/>
+  </g>
+"""
+    return svg(96, 112, body, defs)
+
+
+def gunboat_svg():
+    """Lancha armada vista de cima, proa para cima, com esteira atrás. A torre é outro sprite."""
+    defs = (
+        lin("gh", [(0, "#b3bcc6"), (0.5, "#8d97a3"), (1, "#4e5862")], 0, 0, 1, 0)
+        + lin("gw", [(0, "#ffffff"), (1, "#ffffff")])
+        + '<filter id="gwb" x="-30%" y="-10%" width="160%" height="120%"><feGaussianBlur stdDeviation="2.5"/></filter>'
+    )
+    body = """
+  <g filter="url(#gwb)" fill="#ffffff">
+    <path d="M14 116 L2 158 L12 158 L22 118 Z" fill-opacity="0.55"/>
+    <path d="M50 116 L62 158 L52 158 L42 118 Z" fill-opacity="0.55"/>
+    <ellipse cx="32" cy="124" rx="16" ry="10" fill-opacity="0.65"/>
+  </g>
+  <path d="M32 4 C46 18 54 40 54 70 L52 116 Q32 124 12 116 L10 70 C10 40 18 18 32 4 Z" fill="url(#gh)" stroke="#2f363d" stroke-width="1.6"/>
+  <path d="M32 14 C41 26 46 42 46 66 L45 108 Q32 113 19 108 L18 66 C18 42 23 26 32 14 Z" fill="#c9b58a"/>
+  <path d="M24 20 L40 20" stroke="#ffffff" stroke-opacity="0.4" stroke-width="2"/>
+  <rect x="20" y="72" width="24" height="26" rx="4" fill="#4e5862" stroke="#2f363d" stroke-width="1.2"/>
+  <rect x="23" y="75" width="18" height="6" rx="2" fill="#8fd3ff"/>
+  <rect x="14" y="100" width="36" height="5" fill="#c0392b"/>
+  <circle cx="32" cy="48" r="13" fill="#59636e" stroke="#2f363d" stroke-width="1.2"/>
+"""
+    return svg(64, 160, body, defs)
+
+
+def turret_svg():
+    """Torre giratória da lancha. O cano aponta para cima; o centro é (24,24)."""
+    defs = lin("tt", [(0, "#7a848f"), (1, "#3a4249")], 0, 0, 1, 1)
+    body = """
+  <rect x="20.5" y="1" width="7" height="24" rx="2" fill="#2a3036" stroke="#15191d" stroke-width="1"/>
+  <circle cx="24" cy="24" r="11" fill="url(#tt)" stroke="#15191d" stroke-width="1.5"/>
+  <circle cx="21" cy="21" r="3" fill="#ffffff" fill-opacity="0.35"/>
+"""
+    return svg(48, 48, body, defs)
+
+
+def bomber_svg():
+    """Bombardeiro pesado, bico para baixo."""
+    defs = (
+        lin("bb", [(0, "#7d8775"), (0.5, "#5d6658"), (1, "#363c33")], 0, 0, 1, 0)
+        + lin("bw", [(0, "#6e7867"), (1, "#3c4238")])
+        + lin("bg2", [(0, "#c9f1ff"), (0.5, "#3aa7e0"), (1, "#0b3d66")])
+    )
+    engines = ""
+    for x in (58, 92, 164, 198):
+        engines += (
+            f'<ellipse cx="{x}" cy="86" rx="9" ry="20" fill="#2f342c" stroke="#1b1f19" stroke-width="1.2"/>'
+            f'<circle cx="{x}" cy="68" r="15" fill="#1b1f19" fill-opacity="0.18"/>'
+            f'<rect x="{x - 15}" y="66.5" width="30" height="3" rx="1.5" fill="#1b1f19" fill-opacity="0.7"/>'
+        )
+    body = f"""
+  <g transform="rotate(180 128 96)">
+    <path d="M128 152 L178 170 L178 180 L128 174 L78 180 L78 170 Z" fill="url(#bw)" stroke="#1b1f19" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M128 70 L250 90 L250 108 L128 106 L6 108 L6 90 Z" fill="url(#bw)" stroke="#1b1f19" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M236 90 L250 90 L250 108 L236 108 Z" fill="#c0392b"/>
+    <path d="M20 90 L6 90 L6 108 L20 108 Z" fill="#c0392b"/>
+    {engines}
+    <path d="M128 6 C142 16 146 40 146 70 L144 168 Q128 184 112 168 L110 70 C110 40 114 16 128 6 Z" fill="url(#bb)" stroke="#1b1f19" stroke-width="1.6"/>
+    <ellipse cx="128" cy="30" rx="11" ry="16" fill="url(#bg2)" stroke="#1b1f19" stroke-width="1.2"/>
+    <ellipse cx="125" cy="25" rx="3" ry="6" fill="#ffffff" fill-opacity="0.55"/>
+    <circle cx="128" cy="96" r="9" fill="#c0392b" stroke="#1b1f19" stroke-width="1"/>
+    <rect x="122" y="120" width="12" height="36" rx="3" fill="#2f342c"/>
+  </g>
+"""
+    return svg(256, 192, body, defs)
+
+
+def enemy_bullet_svg():
+    defs = rad("eb", [(0, "#ffffff", 1), (0.25, "#ffe3a0", 1), (0.55, "#ff5a2a", 0.85), (1, "#ff2a2a", 0)])
+    return svg(24, 24, '<circle cx="12" cy="12" r="12" fill="url(#eb)"/>', defs)
+
+
 # ---------------------------------------------------------------- saída
 
 SPRITES = {
@@ -348,6 +481,13 @@ SPRITES = {
     "btn_help_hover": (lambda: button_svg("COMO JOGAR", True), BTN_W, BTN_H),
     "btn_exit": (lambda: button_svg("SAIR", False), BTN_W, BTN_H),
     "btn_exit_hover": (lambda: button_svg("SAIR", True), BTN_W, BTN_H),
+    "helicopter": (helicopter_svg, 96, 112),
+    "rotor": (rotor_svg, 128, 128),
+    "interceptor": (interceptor_svg, 96, 112),
+    "gunboat": (gunboat_svg, 64, 160),
+    "turret": (turret_svg, 48, 48),
+    "bomber": (bomber_svg, 256, 192),
+    "enemy_bullet": (enemy_bullet_svg, 24, 24),
 }
 
 
