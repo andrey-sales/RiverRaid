@@ -16,7 +16,9 @@ namespace RiverRider.Input
 
         readonly HashSet<Keys> _queuedKeys = new HashSet<Keys>();
         readonly HashSet<Keys> _pressedThisFrame = new HashSet<Keys>();
-        Vector2? _queuedPointer;
+        readonly List<Vector2> _queuedPointers = new List<Vector2>();
+        readonly List<Vector2> _touchPoints = new List<Vector2>();
+        readonly List<Vector2> _pressedPoints = new List<Vector2>();
 
         public Vector2 Pointer { get; private set; }
 
@@ -26,6 +28,10 @@ namespace RiverRider.Input
 
         public bool IsTouching { get; private set; }
 
+        public IReadOnlyList<Vector2> TouchPoints => _touchPoints;
+
+        public IReadOnlyList<Vector2> PressedPoints => _pressedPoints;
+
         public void QueueKeyPress(Keys key)
         {
             if (_keyboard.IsKeyDown(key))
@@ -33,11 +39,7 @@ namespace RiverRider.Input
             _queuedKeys.Add(key);
         }
 
-        public void QueuePointerPress(Vector2 screenPosition)
-        {
-            if (_queuedPointer == null)
-                _queuedPointer = screenPosition;
-        }
+        public void QueuePointerPress(Vector2 screenPosition) => _queuedPointers.Add(screenPosition);
 
         public void Update(Func<Vector2, Vector2> toVirtual) =>
             Update(Keyboard.GetState(), Mouse.GetState(), TouchPanel.GetState(), toVirtual);
@@ -57,24 +59,28 @@ namespace RiverRider.Input
             _pressedThisFrame.UnionWith(_queuedKeys);
             _queuedKeys.Clear();
 
-            bool touchDown = false;
-            Vector2 touchPosition = Vector2.Zero;
+            _touchPoints.Clear();
+            _pressedPoints.Clear();
             foreach (TouchLocation touch in touches)
             {
-                if (touch.State == TouchLocationState.Pressed || touch.State == TouchLocationState.Moved)
-                {
-                    touchDown = true;
-                    touchPosition = touch.Position;
-                    break;
-                }
+                if (touch.State != TouchLocationState.Pressed && touch.State != TouchLocationState.Moved)
+                    continue;
+
+                Vector2 point = toVirtual(touch.Position);
+                _touchPoints.Add(point);
+                if (touch.State == TouchLocationState.Pressed)
+                    _pressedPoints.Add(point);
             }
 
+            bool touchDown = _touchPoints.Count > 0;
             if (touchDown)
             {
                 IsTouching = true;
-                Pointer = toVirtual(touchPosition);
+                Pointer = _touchPoints[0];
                 PointerDown = true;
                 PointerPressed = !_previousTouchDown;
+                if (PointerPressed && _pressedPoints.Count == 0)
+                    _pressedPoints.Add(Pointer);
             }
             else
             {
@@ -83,16 +89,20 @@ namespace RiverRider.Input
                 PointerDown = _mouse.LeftButton == ButtonState.Pressed;
                 PointerPressed = PointerDown && _previousMouse.LeftButton == ButtonState.Released
                                  && !_previousTouchDown;
+                if (PointerPressed)
+                    _pressedPoints.Add(Pointer);
             }
 
-            if (_queuedPointer is Vector2 queued)
+            if (_queuedPointers.Count > 0)
             {
                 if (!PointerPressed)
                 {
                     PointerPressed = true;
-                    Pointer = toVirtual(queued);
+                    Pointer = toVirtual(_queuedPointers[0]);
                 }
-                _queuedPointer = null;
+                foreach (Vector2 queued in _queuedPointers)
+                    _pressedPoints.Add(toVirtual(queued));
+                _queuedPointers.Clear();
             }
 
             _previousTouchDown = touchDown;

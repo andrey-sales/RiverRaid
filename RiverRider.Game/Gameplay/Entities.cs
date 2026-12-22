@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 
@@ -30,9 +32,20 @@ namespace RiverRider.Gameplay
         public const float HorizontalSpeed = 320f;
         public const float VerticalSpeed = 220f;
         public const float FireCooldown = 0.22f;
+        public const float ShieldDuration = 10f;
+        public const float RapidDuration = 8f;
+        public const float RapidFactor = 0.5f;
+        public const float GraceDuration = 1.2f;
 
         public bool Alive = true;
         public float FireTimer;
+
+        public readonly WeaponType[] Slots = { WeaponType.Gun, WeaponType.Gun };
+        public int SelectedSlot;
+
+        public float ShieldTime;
+        public float RapidTime;
+        public float GraceTime;
 
         public Player()
         {
@@ -41,19 +54,83 @@ namespace RiverRider.Gameplay
         }
 
         public Vector2 GunPosition => Position - new Vector2(0, Size.Y / 2f);
+
+        public WeaponType Weapon => Slots[SelectedSlot];
+
+        public bool Shielded => ShieldTime > 0f;
+
+        public bool Invulnerable => GraceTime > 0f;
+
+        public float CurrentCooldown => Weapons.Cooldown(Weapon) * (RapidTime > 0f ? RapidFactor : 1f);
+
+        public void Equip(WeaponType weapon) => Slots[SelectedSlot] = weapon;
+
+        public void Select(int slot)
+        {
+            if (slot >= 0 && slot < Slots.Length)
+                SelectedSlot = slot;
+        }
+
+        public void TickTimers(float dt)
+        {
+            ShieldTime = Math.Max(0f, ShieldTime - dt);
+            RapidTime = Math.Max(0f, RapidTime - dt);
+            GraceTime = Math.Max(0f, GraceTime - dt);
+        }
+    }
+
+    public enum ProjectileKind
+    {
+        Bullet,
+        Laser,
+        Rocket,
     }
 
     public sealed class Bullet : Entity
     {
         public const float Speed = 640f;
 
-        public Bullet(Vector2 position)
+        public readonly ProjectileKind Kind;
+        public readonly int Damage;
+
+        readonly HashSet<Enemy> _hits = new HashSet<Enemy>();
+
+        public Bullet(Vector2 position) : this(position, new Vector2(0, -Speed), ProjectileKind.Bullet)
+        {
+        }
+
+        public Bullet(Vector2 position, Vector2 velocity, ProjectileKind kind)
         {
             Position = position;
-            Velocity = new Vector2(0, -Speed);
-            Size = new Vector2(12, 32);
+            Velocity = velocity;
+            Kind = kind;
             HitboxScale = new Vector2(1f, 1f);
+
+            switch (kind)
+            {
+                case ProjectileKind.Laser:
+                    Size = new Vector2(10, 60);
+                    Damage = 1;
+                    break;
+                case ProjectileKind.Rocket:
+                    Size = new Vector2(16, 40);
+                    HitboxScale = new Vector2(0.9f, 0.8f);
+                    Damage = 3;
+                    break;
+                default:
+                    Size = new Vector2(12, 32);
+                    Damage = 1;
+                    break;
+            }
         }
+
+        public bool Piercing => Kind == ProjectileKind.Laser;
+
+        public bool Homing => Kind == ProjectileKind.Rocket;
+
+        public float Rotation => (float)Math.Atan2(Velocity.X, -Velocity.Y);
+
+        public bool TryHit(Enemy enemy) => !Piercing || _hits.Add(enemy);
     }
 
     public sealed class EnemyBullet : Entity

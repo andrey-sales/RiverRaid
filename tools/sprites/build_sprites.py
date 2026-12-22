@@ -421,6 +421,55 @@ def enemy_bullet_svg():
     return svg(24, 24, '<circle cx="12" cy="12" r="12" fill="url(#eb)"/>', defs)
 
 
+def laser_svg():
+    defs = (
+        '<linearGradient id="lz" x1="0" y1="0" x2="1" y2="0">'
+        '<stop offset="0" stop-color="#1ec8ff" stop-opacity="0"/>'
+        '<stop offset="0.3" stop-color="#1ec8ff" stop-opacity="0.95"/>'
+        '<stop offset="0.5" stop-color="#ffffff" stop-opacity="1"/>'
+        '<stop offset="0.7" stop-color="#1ec8ff" stop-opacity="0.95"/>'
+        '<stop offset="1" stop-color="#1ec8ff" stop-opacity="0"/>'
+        '</linearGradient>'
+    )
+    return svg(16, 96, '<rect x="0" y="0" width="16" height="96" rx="8" fill="url(#lz)"/>', defs)
+
+
+def rocket_svg():
+    defs = (
+        lin("rk", [(0, "#ffffff"), (0.5, "#dfe4ea"), (1, "#8c97a4")], 0, 0, 1, 0)
+        + rad("rf", [(0, "#fff6c2", 1), (0.5, "#ffb02e", 0.95), (1, "#ff5a1f", 0)], 0.5, 0.3, 0.6)
+    )
+    body = (
+        '<ellipse cx="12" cy="57" rx="4.5" ry="6.5" fill="url(#rf)"/>'
+        '<path d="M6 36 L1 50 L6 48 Z" fill="#e8402f" stroke="#3a4450" stroke-width="1"/>'
+        '<path d="M18 36 L23 50 L18 48 Z" fill="#e8402f" stroke="#3a4450" stroke-width="1"/>'
+        '<path d="M12 2 C17 8 18 14 18 20 L18 48 L6 48 L6 20 C6 14 7 8 12 2 Z" fill="url(#rk)" stroke="#3a4450" stroke-width="1.2"/>'
+        '<path d="M12 2 C15 6 16.5 9 17.2 13 L6.8 13 C7.5 9 9 6 12 2 Z" fill="#e8402f"/>'
+        '<rect x="8" y="47" width="8" height="4" rx="1" fill="#2b2f36"/>'
+    )
+    return svg(24, 64, body, defs)
+
+
+def powerup_svg():
+    defs = rad("pu", [(0, "#ffffff", 1), (0.6, "#e6e6e6", 1), (1, "#a8a8a8", 1)], 0.4, 0.35, 0.7)
+    body = (
+        '<circle cx="32" cy="32" r="29" fill="url(#pu)" stroke="#ffffff" stroke-width="3"/>'
+        '<circle cx="32" cy="32" r="22" fill="none" stroke="#5a5a5a" stroke-opacity="0.45" stroke-width="2"/>'
+        '<ellipse cx="24" cy="19" rx="9" ry="5" fill="#ffffff" fill-opacity="0.8"/>'
+    )
+    return svg(64, 64, body, defs)
+
+
+def shield_svg():
+    defs = rad("sh", [(0, "#78b4ff", 0), (0.7, "#78b4ff", 0.12), (0.92, "#a8d4ff", 0.55), (1, "#ffffff", 0)])
+    body = (
+        '<circle cx="80" cy="80" r="78" fill="url(#sh)"/>'
+        '<circle cx="80" cy="80" r="70" fill="none" stroke="#d8ecff" stroke-opacity="0.85" stroke-width="3"/>'
+        '<path d="M38 46 A52 52 0 0 1 80 26" fill="none" stroke="#ffffff" stroke-opacity="0.9" stroke-width="4" stroke-linecap="round"/>'
+    )
+    return svg(160, 160, body, defs)
+
+
 SPRITES = {
     "player": (player_svg, 128, 144),
     "enemy_plane": (enemy_svg, 128, 144),
@@ -442,6 +491,10 @@ SPRITES = {
     "turret": (turret_svg, 48, 48),
     "bomber": (bomber_svg, 256, 192),
     "enemy_bullet": (enemy_bullet_svg, 24, 24),
+    "laser": (laser_svg, 16, 96),
+    "rocket": (rocket_svg, 24, 64),
+    "powerup": (powerup_svg, 64, 64),
+    "shield": (shield_svg, 160, 160),
 }
 
 

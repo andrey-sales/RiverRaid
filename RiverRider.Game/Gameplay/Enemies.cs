@@ -25,6 +25,7 @@ namespace RiverRider.Gameplay
         public int Health { get; protected set; } = 1;
         public int MaxHealth { get; protected set; } = 1;
         public int Points { get; protected set; }
+        public float DropChance { get; protected set; }
 
         public bool IsGround { get; protected set; }
 
@@ -101,6 +102,7 @@ namespace RiverRider.Gameplay
             Size = new Vector2(64, 72);
             HitboxScale = new Vector2(0.55f, 0.8f);
             Points = 10;
+            DropChance = 0.06f;
         }
 
         protected override Texture2D GetTexture(GameAssets assets) => assets.EnemyPlane;
@@ -115,6 +117,7 @@ namespace RiverRider.Gameplay
             Size = new Vector2(85, 28);
             HitboxScale = new Vector2(0.7f, 0.55f);
             Points = 20;
+            DropChance = 0.08f;
         }
 
         protected override Texture2D GetTexture(GameAssets assets) => assets.Missile;
@@ -140,6 +143,7 @@ namespace RiverRider.Gameplay
             HitboxScale = new Vector2(0.6f, 0.7f);
             Health = MaxHealth = 2;
             Points = 15;
+            DropChance = 0.25f;
         }
 
         protected override Texture2D GetTexture(GameAssets assets) => assets.Helicopter;
@@ -177,6 +181,7 @@ namespace RiverRider.Gameplay
             Size = new Vector2(56, 66);
             HitboxScale = new Vector2(0.55f, 0.75f);
             Points = 15;
+            DropChance = 0.12f;
         }
 
         protected override Texture2D GetTexture(GameAssets assets) => assets.Interceptor;
@@ -220,6 +225,7 @@ namespace RiverRider.Gameplay
             HitboxScale = new Vector2(0.75f, 0.6f);
             Health = MaxHealth = 3;
             Points = 25;
+            DropChance = 0.4f;
             IsGround = true;
         }
 
@@ -280,6 +286,7 @@ namespace RiverRider.Gameplay
             HitboxScale = new Vector2(0.8f, 0.45f);
             Health = MaxHealth = 10;
             Points = 60;
+            DropChance = 1f;
         }
 
         protected override Texture2D GetTexture(GameAssets assets) => assets.Bomber;

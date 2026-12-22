@@ -17,6 +17,14 @@ static class TestInput
     public static void MouseFrame(this InputState input, int x, int y, bool leftDown) =>
         input.Update(new KeyboardState(), Mouse(x, y, leftDown), NoTouches, Identity);
 
+    public static void TouchFrame(this InputState input, params (Vector2 Position, TouchLocationState State)[] touches)
+    {
+        var locations = new TouchLocation[touches.Length];
+        for (int i = 0; i < touches.Length; i++)
+            locations[i] = new TouchLocation(i + 1, touches[i].State, touches[i].Position);
+        input.Update(new KeyboardState(), Mouse(0, 0, false), new TouchCollection(locations), Identity);
+    }
+
     static MouseState Mouse(int x, int y, bool leftDown) =>
         new MouseState(x, y, 0,
             leftDown ? ButtonState.Pressed : ButtonState.Released,

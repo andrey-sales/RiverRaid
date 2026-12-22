@@ -19,6 +19,20 @@ namespace RiverRider.Gameplay
         const float FirstBomberAt = 45f;
         const float BomberInterval = 35f;
 
+        const float FirstPowerUpAt = 8f;
+        const float PowerUpInterval = 12f;
+        const float RocketTurnRate = 5f;
+        const float RocketAcceleration = 500f;
+
+        static readonly (PowerUpType Type, float Weight)[] PowerUpTable =
+        {
+            (PowerUpType.Spread, 3f),
+            (PowerUpType.Laser, 2.5f),
+            (PowerUpType.Rocket, 2f),
+            (PowerUpType.Shield, 2f),
+            (PowerUpType.Rapid, 2.5f),
+        };
+
         readonly GameAssets _assets;
         readonly Random _random;
 
@@ -27,6 +41,8 @@ namespace RiverRider.Gameplay
         readonly List<Enemy> _enemies = new List<Enemy>();
         readonly List<Cloud> _clouds = new List<Cloud>();
         readonly List<Explosion> _explosions = new List<Explosion>();
+        readonly List<PowerUp> _powerUps = new List<PowerUp>();
+        readonly List<FloatingText> _texts = new List<FloatingText>();
         readonly List<(float Weight, Func<float, Enemy> Create)> _spawnTable = new List<(float, Func<float, Enemy>)>();
 
         Player _player;
@@ -35,12 +51,15 @@ namespace RiverRider.Gameplay
         float _cloudTimer;
         float _deathTimer;
         float _nextBomberAt;
+        float _nextPowerUpAt;
 
         public int Score { get; private set; }
 
         public float Elapsed { get; private set; }
 
         public bool IsOver => !_player.Alive && _deathTimer <= 0f;
+
+        public Player Player => _player;
 
         public Vector2 PlayerPosition => _player.Position;
         public bool PlayerAlive => _player.Alive;
@@ -53,7 +72,9 @@ namespace RiverRider.Gameplay
         internal IReadOnlyList<Enemy> Enemies => _enemies;
         internal IReadOnlyList<Bullet> Bullets => _bullets;
         internal IReadOnlyList<EnemyBullet> EnemyBullets => _enemyBullets;
+        internal IReadOnlyList<PowerUp> PowerUps => _powerUps;
         internal void AddEnemy(Enemy enemy) => _enemies.Add(enemy);
+        internal void AddPowerUp(PowerUp powerUp) => _powerUps.Add(powerUp);
         internal void MovePlayer(Vector2 position) => _player.Position = position;
 
         public World(GameAssets assets, Random random = null)
@@ -70,6 +91,8 @@ namespace RiverRider.Gameplay
             _enemies.Clear();
             _clouds.Clear();
             _explosions.Clear();
+            _powerUps.Clear();
+            _texts.Clear();
 
             _player = new Player
             {
@@ -82,6 +105,7 @@ namespace RiverRider.Gameplay
             _cloudTimer = 0.5f;
             _deathTimer = 0f;
             _nextBomberAt = FirstBomberAt;
+            _nextPowerUpAt = FirstPowerUpAt;
         }
 
         public void Update(float dt, InputState input)
@@ -96,13 +120,20 @@ namespace RiverRider.Gameplay
 
             SpawnEnemies(dt);
             SpawnClouds(dt);
+            SpawnTimedPowerUp();
 
             foreach (Bullet bullet in _bullets)
+            {
+                if (bullet.Homing)
+                    SteerRocket(bullet, dt);
                 bullet.Update(dt);
+            }
             foreach (EnemyBullet bullet in _enemyBullets)
                 bullet.Update(dt);
             foreach (Cloud cloud in _clouds)
                 cloud.Update(dt);
+            foreach (PowerUp powerUp in _powerUps)
+                powerUp.Update(dt);
 
             foreach (Enemy enemy in _enemies)
                 enemy.Tick(dt, this);
@@ -114,12 +145,32 @@ namespace RiverRider.Gameplay
                     _explosions.RemoveAt(i);
             }
 
+            for (int i = _texts.Count - 1; i >= 0; i--)
+            {
+                _texts[i].Update(dt);
+                if (_texts[i].Finished)
+                    _texts.RemoveAt(i);
+            }
+
             HandleCollisions();
             RemoveOffscreen();
         }
 
         void UpdatePlayer(float dt, InputState input)
         {
+            _player.TickTimers(dt);
+
+            if (input.WasAnyPressed(Keys.Q, Keys.D1, Keys.NumPad1))
+                _player.Select(0);
+            if (input.WasAnyPressed(Keys.E, Keys.D2, Keys.NumPad2))
+                _player.Select(1);
+            foreach (Vector2 point in input.PressedPoints)
+            {
+                int slot = WeaponSlots.HitTest(point);
+                if (slot >= 0)
+                    _player.Select(slot);
+            }
+
             Vector2 direction = Vector2.Zero;
             if (input.IsAnyDown(Keys.Left, Keys.A)) direction.X -= 1;
             if (input.IsAnyDown(Keys.Right, Keys.D)) direction.X += 1;
@@ -128,9 +179,19 @@ namespace RiverRider.Gameplay
 
             Vector2 movement = new Vector2(direction.X * Player.HorizontalSpeed, direction.Y * Player.VerticalSpeed) * dt;
 
-            if (input.IsTouching)
+            Vector2? finger = null;
+            foreach (Vector2 point in input.TouchPoints)
             {
-                Vector2 target = input.Pointer - new Vector2(0, 70);
+                if (WeaponSlots.HitTest(point) < 0)
+                {
+                    finger = point;
+                    break;
+                }
+            }
+
+            if (finger is Vector2 touch)
+            {
+                Vector2 target = touch - new Vector2(0, 70);
                 Vector2 delta = target - _player.Position;
                 float maxStep = Player.HorizontalSpeed * 1.4f * dt;
                 if (delta.Length() > maxStep)
@@ -146,12 +207,44 @@ namespace RiverRider.Gameplay
             _player.Position.Y = MathHelper.Clamp(_player.Position.Y, halfH + 40, RiverRiderGame.VirtualHeight - halfH);
 
             _player.FireTimer -= dt;
-            bool wantsToFire = input.IsDown(Keys.Space) || input.WasPressed(Keys.Space) || input.IsTouching;
+            bool wantsToFire = input.IsDown(Keys.Space) || input.WasPressed(Keys.Space) || finger != null;
             if (wantsToFire && _player.FireTimer <= 0f)
             {
-                _bullets.Add(new Bullet(_player.GunPosition));
-                _player.FireTimer = Player.FireCooldown;
+                Weapons.Fire(_player.Weapon, _player.GunPosition, _bullets);
+                _player.FireTimer = _player.CurrentCooldown;
             }
+        }
+
+        void SteerRocket(Bullet rocket, float dt)
+        {
+            Enemy target = null;
+            float best = float.MaxValue;
+            foreach (Enemy enemy in _enemies)
+            {
+                if (!enemy.Active || enemy.Position.Y > rocket.Position.Y + 40 || enemy.Position.Y < -40)
+                    continue;
+                float distance = Vector2.DistanceSquared(enemy.Position, rocket.Position);
+                if (distance < best)
+                {
+                    best = distance;
+                    target = enemy;
+                }
+            }
+
+            float speed = Math.Min(Weapons.RocketMaxSpeed, rocket.Velocity.Length() + RocketAcceleration * dt);
+            Vector2 heading = rocket.Velocity.LengthSquared() > 0f ? Vector2.Normalize(rocket.Velocity) : -Vector2.UnitY;
+
+            if (target != null)
+            {
+                Vector2 wanted = target.Position - rocket.Position;
+                if (wanted.LengthSquared() > 1f)
+                {
+                    wanted.Normalize();
+                    heading = Vector2.Normalize(Vector2.Lerp(heading, wanted, Math.Min(1f, RocketTurnRate * dt)));
+                }
+            }
+
+            rocket.Velocity = heading * speed;
         }
 
         void SpawnEnemies(float dt)
@@ -237,6 +330,43 @@ namespace RiverRider.Gameplay
             _clouds.Add(new Cloud(new Vector2(x, -size / 2f), size, speed, opacity));
         }
 
+        void SpawnTimedPowerUp()
+        {
+            if (Elapsed < _nextPowerUpAt)
+                return;
+
+            _nextPowerUpAt += PowerUpInterval;
+            _powerUps.Add(new PowerUp(PickPowerUp(), new Vector2(RandomX(140), -PowerUp.BadgeSize)));
+        }
+
+        PowerUpType PickPowerUp()
+        {
+            float total = 0f;
+            foreach (var entry in PowerUpTable)
+                total += entry.Weight;
+
+            float roll = (float)_random.NextDouble() * total;
+            foreach (var entry in PowerUpTable)
+            {
+                roll -= entry.Weight;
+                if (roll <= 0f)
+                    return entry.Type;
+            }
+
+            return PowerUpTable[0].Type;
+        }
+
+        void MaybeDrop(Enemy enemy)
+        {
+            if (enemy.DropChance <= 0f || _random.NextDouble() >= enemy.DropChance)
+                return;
+
+            var position = new Vector2(
+                MathHelper.Clamp(enemy.Position.X, 30, RiverRiderGame.VirtualWidth - 30),
+                Math.Max(enemy.Position.Y, 30));
+            _powerUps.Add(new PowerUp(PickPowerUp(), position));
+        }
+
         void HandleCollisions()
         {
             foreach (Bullet bullet in _bullets)
@@ -246,29 +376,39 @@ namespace RiverRider.Gameplay
 
                 foreach (Enemy enemy in _enemies)
                 {
-                    if (!enemy.Active || !bullet.Hitbox.Intersects(enemy.Hitbox))
+                    if (!enemy.Active || !bullet.Hitbox.Intersects(enemy.Hitbox) || !bullet.TryHit(enemy))
                         continue;
 
-                    bullet.Active = false;
-                    if (enemy.TakeHit(1))
+                    if (!bullet.Piercing)
+                        bullet.Active = false;
+
+                    if (enemy.TakeHit(bullet.Damage))
                         Destroy(enemy);
                     else
-                        _explosions.Add(new Explosion(bullet.Position, 26));
-                    break;
+                        _explosions.Add(new Explosion(bullet.Position, bullet.Homing ? 50 : 26));
+
+                    if (!bullet.Piercing)
+                        break;
                 }
             }
 
             if (!_player.Alive)
                 return;
 
+            CollectPowerUps();
+
             foreach (Enemy enemy in _enemies)
             {
                 if (enemy.Active && !enemy.IsGround && _player.Hitbox.Intersects(enemy.Hitbox))
                 {
+                    if (_player.Invulnerable)
+                        continue;
+
                     if (enemy.TakeHit(3))
-                        Destroy(enemy, scored: false);
-                    KillPlayer();
-                    return;
+                        Destroy(enemy, scored: _player.Shielded);
+                    HitPlayer();
+                    if (!_player.Alive)
+                        return;
                 }
             }
 
@@ -277,17 +417,65 @@ namespace RiverRider.Gameplay
                 if (bullet.Active && _player.Hitbox.Intersects(bullet.Hitbox))
                 {
                     bullet.Active = false;
-                    KillPlayer();
-                    return;
+                    if (_player.Invulnerable)
+                        continue;
+
+                    HitPlayer();
+                    if (!_player.Alive)
+                        return;
                 }
             }
+        }
+
+        void CollectPowerUps()
+        {
+            foreach (PowerUp powerUp in _powerUps)
+            {
+                if (!powerUp.Active || !_player.Hitbox.Intersects(powerUp.Hitbox))
+                    continue;
+
+                powerUp.Active = false;
+                Apply(powerUp.Type);
+                _texts.Add(new FloatingText(PowerUp.Label(powerUp.Type) + "!", powerUp.Position - new Vector2(0, 20),
+                    PowerUp.Color(powerUp.Type)));
+            }
+        }
+
+        internal void Apply(PowerUpType type)
+        {
+            if (PowerUp.WeaponOf(type) is WeaponType weapon)
+            {
+                _player.Equip(weapon);
+                return;
+            }
+
+            if (type == PowerUpType.Shield)
+                _player.ShieldTime = Player.ShieldDuration;
+            else if (type == PowerUpType.Rapid)
+                _player.RapidTime = Player.RapidDuration;
+        }
+
+        void HitPlayer()
+        {
+            if (_player.Shielded)
+            {
+                _player.ShieldTime = 0f;
+                _player.GraceTime = Player.GraceDuration;
+                _explosions.Add(new Explosion(_player.Position, 120));
+                return;
+            }
+
+            KillPlayer();
         }
 
         void Destroy(Enemy enemy, bool scored = true)
         {
             enemy.Active = false;
             if (scored)
+            {
                 Score += enemy.Points;
+                MaybeDrop(enemy);
+            }
 
             _explosions.Add(new Explosion(enemy.Position, enemy.Size.X * 1.6f));
 
@@ -312,9 +500,10 @@ namespace RiverRider.Gameplay
             _enemyBullets.RemoveAll(b => !b.Active || !screen.Intersects(b.Bounds));
             _enemies.RemoveAll(e => !e.Active || !screen.Intersects(e.Bounds));
             _clouds.RemoveAll(c => !screen.Intersects(c.Bounds));
+            _powerUps.RemoveAll(p => !p.Active || p.Position.Y > RiverRiderGame.VirtualHeight + PowerUp.BadgeSize);
         }
 
-        public void Draw(SpriteBatch sb)
+        public void Draw(SpriteBatch sb, PixelFont font)
         {
             DrawBackground(sb, _assets.Background, _backgroundOffset);
 
@@ -327,15 +516,21 @@ namespace RiverRider.Gameplay
             if (_player.Alive)
                 Enemy.DrawSprite(sb, _assets.Player, _player.Position + new Vector2(18, 26), _player.Size * 0.85f, 0f, Color.Black * 0.28f);
 
+            foreach (PowerUp powerUp in _powerUps)
+                DrawPowerUp(sb, font, powerUp);
+
             foreach (Bullet bullet in _bullets)
-                sb.Draw(_assets.Bullet, bullet.Bounds, Color.White);
+                DrawBullet(sb, bullet);
 
             foreach (Enemy enemy in _enemies)
                 if (!enemy.IsGround)
                     enemy.Draw(sb, _assets);
 
-            if (_player.Alive)
+            if (_player.Alive && !(_player.Invulnerable && (int)(_player.GraceTime * 12) % 2 == 0))
                 sb.Draw(_assets.Player, _player.Bounds, Color.White);
+
+            if (_player.Alive && _player.Shielded)
+                DrawShield(sb);
 
             foreach (EnemyBullet bullet in _enemyBullets)
                 sb.Draw(_assets.EnemyBullet, bullet.Bounds, Color.White);
@@ -348,6 +543,55 @@ namespace RiverRider.Gameplay
 
             foreach (Cloud cloud in _clouds)
                 sb.Draw(_assets.Cloud, cloud.Bounds, Color.White * cloud.Opacity);
+
+            foreach (FloatingText text in _texts)
+                font.DrawCentered(sb, text.Text, text.Position.X, text.Position.Y, 2, text.Color * text.Opacity);
+        }
+
+        void DrawBullet(SpriteBatch sb, Bullet bullet)
+        {
+            switch (bullet.Kind)
+            {
+                case ProjectileKind.Laser:
+                    Enemy.DrawSprite(sb, _assets.Glow, bullet.Position, bullet.Size * new Vector2(3f, 1.3f), 0f,
+                        Weapons.Color(WeaponType.Laser) * 0.5f);
+                    sb.Draw(_assets.Laser, bullet.Bounds, Color.White);
+                    break;
+
+                case ProjectileKind.Rocket:
+                    Vector2 tail = bullet.Position - Vector2.Normalize(bullet.Velocity) * bullet.Size.Y * 0.55f;
+                    Enemy.DrawSprite(sb, _assets.Glow, tail, new Vector2(26, 26), 0f, new Color(255, 170, 60) * 0.8f);
+                    Enemy.DrawSprite(sb, _assets.Rocket, bullet.Position, bullet.Size, bullet.Rotation, Color.White);
+                    break;
+
+                default:
+                    Enemy.DrawSprite(sb, _assets.Bullet, bullet.Position, bullet.Size, bullet.Rotation, Color.White);
+                    break;
+            }
+        }
+
+        void DrawPowerUp(SpriteBatch sb, PixelFont font, PowerUp powerUp)
+        {
+            float pulse = 1f + 0.08f * (float)Math.Sin(powerUp.Age * 6f);
+            DrawPowerUpBadge(sb, _assets, font, powerUp.Type, powerUp.Position, PowerUp.BadgeSize * pulse, 3);
+        }
+
+        public static void DrawPowerUpBadge(SpriteBatch sb, GameAssets assets, PixelFont font, PowerUpType type,
+            Vector2 center, float size, int letterScale)
+        {
+            Color color = PowerUp.Color(type);
+            Enemy.DrawSprite(sb, assets.Glow, center, new Vector2(size * 1.9f), 0f, color * 0.55f);
+            Enemy.DrawSprite(sb, assets.PowerUp, center, new Vector2(size), 0f, color);
+
+            var letterOffset = new Vector2(5 * letterScale / 2f, 7 * letterScale / 2f);
+            font.Draw(sb, PowerUp.Letter(type), center - letterOffset, letterScale, new Color(25, 25, 35));
+        }
+
+        void DrawShield(SpriteBatch sb)
+        {
+            float blink = _player.ShieldTime < 2f && (int)(_player.ShieldTime * 8) % 2 == 0 ? 0.35f : 1f;
+            float pulse = 1f + 0.05f * (float)Math.Sin(Elapsed * 5f);
+            Enemy.DrawSprite(sb, _assets.Shield, _player.Position, new Vector2(110, 110) * pulse, 0f, Color.White * 0.9f * blink);
         }
 
         public static void DrawBackground(SpriteBatch sb, Texture2D texture, float offset)

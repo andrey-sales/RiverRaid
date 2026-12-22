@@ -201,16 +201,16 @@ namespace RiverRider
                     DrawInstructions();
                     break;
                 case GameState.Playing:
-                    _world.Draw(_spriteBatch);
+                    _world.Draw(_spriteBatch, _font);
                     DrawHud();
                     break;
                 case GameState.Paused:
-                    _world.Draw(_spriteBatch);
+                    _world.Draw(_spriteBatch, _font);
                     DrawHud();
                     DrawPaused();
                     break;
                 case GameState.GameOver:
-                    _world.Draw(_spriteBatch);
+                    _world.Draw(_spriteBatch, _font);
                     DrawGameOver();
                     break;
             }
@@ -241,13 +241,14 @@ namespace RiverRider
         void DrawInstructions()
         {
             DrawMenuBackground();
-            DrawPanel(new Rectangle(50, 70, 700, 490));
+            DrawPanel(new Rectangle(40, 36, 720, 548));
 
             float cx = VirtualWidth / 2f;
-            _font.DrawCentered(_spriteBatch, "COMO JOGAR", cx, 92, 5, HighlightColor);
+            _font.DrawCentered(_spriteBatch, "COMO JOGAR", cx, 52, 5, HighlightColor);
 
-            _font.DrawCentered(_spriteBatch, "SETAS OU WASD: MOVER   ESPAÇO: ATIRAR", cx, 152, 2, TextColor);
-            _font.DrawCentered(_spriteBatch, "ESC OU P: PAUSAR   CELULAR: ARRASTE O DEDO", cx, 176, 2, TextColor);
+            _font.DrawCentered(_spriteBatch, "SETAS OU WASD: MOVER   ESPAÇO: ATIRAR", cx, 104, 2, TextColor);
+            _font.DrawCentered(_spriteBatch, "Q/E OU 1/2: ARMA A/B   ESC OU P: PAUSAR", cx, 126, 2, TextColor);
+            _font.DrawCentered(_spriteBatch, "CELULAR: ARRASTE O DEDO E TOQUE EM A/B", cx, 148, 2, TextColor);
 
             var rows = new (Texture2D Icon, string Name, string Description, int Points)[]
             {
@@ -259,21 +260,32 @@ namespace RiverRider
                 (_assets.Bomber, "BOMBARDEIRO", "RESISTENTE, TIRO DUPLO", 60),
             };
 
-            float y = 226;
+            float y = 182;
             foreach (var row in rows)
             {
-                DrawIcon(row.Icon, new Vector2(100, y + 7), 40);
+                DrawIcon(row.Icon, new Vector2(100, y + 7), 30);
                 _font.DrawShadowed(_spriteBatch, row.Name, new Vector2(135, y), 2, HighlightColor);
                 _font.DrawShadowed(_spriteBatch, row.Description, new Vector2(330, y), 2, TextColor);
 
                 string points = row.Points + " PTS";
                 float px = 735 - _font.Measure(points, 2);
                 _font.DrawShadowed(_spriteBatch, points, new Vector2(px, y), 2, TextColor);
-                y += 42;
+                y += 31;
             }
 
-            _font.DrawCentered(_spriteBatch, "UMA BATIDA OU UM TIRO E O JOGO ACABA!", cx, 492, 2, new Color(255, 120, 100));
-            _font.DrawCentered(_spriteBatch, "CLIQUE OU ENTER PARA VOLTAR", cx, 524, 2, HighlightColor);
+            _font.DrawCentered(_spriteBatch, "POWER-UPS: A ARMA NOVA ENTRA NO LUGAR DA SELECIONADA", cx, 380, 2, HighlightColor);
+
+            var powerUps = (PowerUpType[])Enum.GetValues(typeof(PowerUpType));
+            for (int i = 0; i < powerUps.Length; i++)
+            {
+                float x = 136 + i * 132;
+                World.DrawPowerUpBadge(_spriteBatch, _assets, _font, powerUps[i], new Vector2(x, 428), 40f, 3);
+                _font.DrawCentered(_spriteBatch, PowerUp.Label(powerUps[i]), x, 456, 2, PowerUp.Color(powerUps[i]));
+            }
+
+            _font.DrawCentered(_spriteBatch, "ESCUDO: AGUENTA UM GOLPE   RÁPIDO: TIRO 2X", cx, 488, 2, TextColor);
+            _font.DrawCentered(_spriteBatch, "SEM ESCUDO, UMA BATIDA OU TIRO ACABA O JOGO!", cx, 518, 2, new Color(255, 120, 100));
+            _font.DrawCentered(_spriteBatch, "CLIQUE OU ENTER PARA VOLTAR", cx, 552, 2, HighlightColor);
         }
 
         void DrawIcon(Texture2D texture, Vector2 center, float box)
@@ -297,6 +309,69 @@ namespace RiverRider
                 string record = "RECORDE: " + _highScore;
                 float x = VirtualWidth - 14 - _font.Measure(record, 2);
                 _font.DrawShadowed(_spriteBatch, record, new Vector2(x, 16), 2, HighlightColor);
+            }
+
+            Player player = _world.Player;
+            float effectY = 46;
+            if (player.Shielded)
+            {
+                _font.DrawShadowed(_spriteBatch, "ESCUDO " + Math.Ceiling(player.ShieldTime), new Vector2(14, effectY), 2,
+                    PowerUp.Color(PowerUpType.Shield));
+                effectY += 20;
+            }
+            if (player.RapidTime > 0f)
+            {
+                _font.DrawShadowed(_spriteBatch, "RÁPIDO " + Math.Ceiling(player.RapidTime), new Vector2(14, effectY), 2,
+                    PowerUp.Color(PowerUpType.Rapid));
+            }
+
+            for (int slot = 0; slot < WeaponSlots.Count; slot++)
+                DrawWeaponSlot(slot, player.Slots[slot], slot == player.SelectedSlot);
+        }
+
+        void DrawWeaponSlot(int slot, WeaponType weapon, bool selected)
+        {
+            Rectangle area = WeaponSlots.Get(slot);
+            _spriteBatch.Draw(_assets.Pixel, area, (selected ? new Color(10, 30, 60) : Color.Black) * (selected ? 0.75f : 0.45f));
+
+            int border = selected ? 3 : 2;
+            Color edge = selected ? HighlightColor : Color.White * 0.35f;
+            _spriteBatch.Draw(_assets.Pixel, new Rectangle(area.X, area.Y, area.Width, border), edge);
+            _spriteBatch.Draw(_assets.Pixel, new Rectangle(area.X, area.Bottom - border, area.Width, border), edge);
+            _spriteBatch.Draw(_assets.Pixel, new Rectangle(area.X, area.Y, border, area.Height), edge);
+            _spriteBatch.Draw(_assets.Pixel, new Rectangle(area.Right - border, area.Y, border, area.Height), edge);
+
+            Color labelColor = selected ? HighlightColor : Color.White * 0.7f;
+            _font.DrawShadowed(_spriteBatch, WeaponSlots.Label(slot), new Vector2(area.X + 10, area.Y + 8), 4, labelColor);
+            _font.Draw(_spriteBatch, WeaponSlots.Key(slot), new Vector2(area.X + 14, area.Y + 41), 1, Color.White * 0.6f);
+
+            Color nameColor = selected ? Weapons.Color(weapon) : Weapons.Color(weapon) * 0.6f;
+            _font.DrawShadowed(_spriteBatch, Weapons.Name(weapon), new Vector2(area.X + 46, area.Y + 21), 2, nameColor);
+
+            DrawWeaponIcon(weapon, new Vector2(area.Right - 18, area.Center.Y), selected ? 1f : 0.55f);
+        }
+
+        void DrawWeaponIcon(WeaponType weapon, Vector2 center, float alpha)
+        {
+            Color tint = Color.White * alpha;
+            switch (weapon)
+            {
+                case WeaponType.Spread:
+                    foreach (float angle in new[] { -0.35f, 0f, 0.35f })
+                    {
+                        Vector2 offset = new Vector2((float)Math.Sin(angle), -(float)Math.Cos(angle)) * 6f;
+                        Enemy.DrawSprite(_spriteBatch, _assets.Bullet, center + offset, new Vector2(7, 18), angle, tint);
+                    }
+                    break;
+                case WeaponType.Laser:
+                    Enemy.DrawSprite(_spriteBatch, _assets.Laser, center, new Vector2(8, 36), 0f, tint);
+                    break;
+                case WeaponType.Rocket:
+                    Enemy.DrawSprite(_spriteBatch, _assets.Rocket, center, new Vector2(13, 34), 0f, tint);
+                    break;
+                default:
+                    Enemy.DrawSprite(_spriteBatch, _assets.Bullet, center, new Vector2(10, 26), 0f, tint);
+                    break;
             }
         }
 

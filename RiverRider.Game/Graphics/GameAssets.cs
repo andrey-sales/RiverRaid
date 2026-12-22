@@ -21,6 +21,10 @@ namespace RiverRider.Graphics
         public Texture2D Turret { get; private set; }
         public Texture2D Bomber { get; private set; }
         public Texture2D EnemyBullet { get; private set; }
+        public Texture2D Laser { get; private set; }
+        public Texture2D Rocket { get; private set; }
+        public Texture2D PowerUp { get; private set; }
+        public Texture2D Shield { get; private set; }
 
         public Texture2D ButtonPlay { get; private set; }
         public Texture2D ButtonPlayHover { get; private set; }
@@ -51,6 +55,10 @@ namespace RiverRider.Graphics
                 Turret = content.Load<Texture2D>("Textures/turret"),
                 Bomber = content.Load<Texture2D>("Textures/bomber"),
                 EnemyBullet = content.Load<Texture2D>("Textures/enemy_bullet"),
+                Laser = content.Load<Texture2D>("Textures/laser"),
+                Rocket = content.Load<Texture2D>("Textures/rocket"),
+                PowerUp = content.Load<Texture2D>("Textures/powerup"),
+                Shield = content.Load<Texture2D>("Textures/shield"),
                 ButtonPlay = content.Load<Texture2D>("Textures/btn_play"),
                 ButtonPlayHover = content.Load<Texture2D>("Textures/btn_play_hover"),
                 ButtonHelp = content.Load<Texture2D>("Textures/btn_help"),
