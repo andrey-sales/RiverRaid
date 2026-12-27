@@ -37,6 +37,8 @@ namespace RiverRider.Graphics
 
         public Texture2D Glow { get; private set; }
 
+        public Texture2D Ring { get; private set; }
+
         public static GameAssets Load(ContentManager content, GraphicsDevice device)
         {
             var a = new GameAssets
@@ -70,11 +72,12 @@ namespace RiverRider.Graphics
             a.Pixel = new Texture2D(device, 1, 1);
             a.Pixel.SetData(new[] { Color.White });
 
-            a.Glow = CreateGlow(device, 64);
+            a.Glow = CreateRadial(device, 64, d => (1f - d) * (1f - d));
+            a.Ring = CreateRadial(device, 128, d => Math.Max(0f, 1f - Math.Abs(d - 0.86f) / 0.13f));
             return a;
         }
 
-        static Texture2D CreateGlow(GraphicsDevice device, int size)
+        static Texture2D CreateRadial(GraphicsDevice device, int size, Func<float, float> profile)
         {
             var data = new Color[size * size];
             float radius = size / 2f;
@@ -85,8 +88,7 @@ namespace RiverRider.Graphics
                     float dx = (x + 0.5f - radius) / radius;
                     float dy = (y + 0.5f - radius) / radius;
                     float d = (float)Math.Sqrt(dx * dx + dy * dy);
-                    float alpha = MathHelper.Clamp(1f - d, 0f, 1f);
-                    alpha *= alpha;
+                    float alpha = MathHelper.Clamp(profile(Math.Min(d, 1f)), 0f, 1f);
                     data[y * size + x] = new Color(alpha, alpha, alpha, alpha);
                 }
             }

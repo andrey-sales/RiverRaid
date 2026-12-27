@@ -28,6 +28,39 @@
         <a class="dismiss">x</a>
     </div>
 
+    <script>
+        (function ()
+        {
+            var contexts = [];
+            var NativeAudioContext = window.AudioContext || window.webkitAudioContext;
+            if (!NativeAudioContext)
+                return;
+
+            window.AudioContext = class extends NativeAudioContext
+            {
+                constructor(options)
+                {
+                    super(options);
+                    contexts.push(this);
+                }
+            };
+
+            function unlockAudio()
+            {
+                contexts.forEach(function (context)
+                {
+                    if (context.state !== "running" && context.state !== "closed")
+                        context.resume().catch(function () { });
+                });
+            }
+
+            ["pointerdown", "pointerup", "touchend", "keydown"].forEach(function (name)
+            {
+                window.addEventListener(name, unlockAudio, true);
+            });
+        })();
+    </script>
+
     <script src="_framework/blazor.webassembly.js"></script>
 
     <script src="_content/nkast.Wasm.JSInterop/js/JSObject.10.0.3.js"></script>

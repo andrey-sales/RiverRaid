@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
+using RiverRider.Audio;
 using RiverRider.Graphics;
 using RiverRider.Input;
 
@@ -41,6 +42,8 @@ namespace RiverRider.Gameplay
         readonly List<Enemy> _enemies = new List<Enemy>();
         readonly List<Cloud> _clouds = new List<Cloud>();
         readonly List<Explosion> _explosions = new List<Explosion>();
+        readonly ParticleSystem _particles = new ParticleSystem();
+        readonly List<GameSound> _sounds = new List<GameSound>();
         readonly List<PowerUp> _powerUps = new List<PowerUp>();
         readonly List<FloatingText> _texts = new List<FloatingText>();
         readonly List<(float Weight, Func<float, Enemy> Create)> _spawnTable = new List<(float, Func<float, Enemy>)>();
@@ -66,12 +69,24 @@ namespace RiverRider.Gameplay
         public float ScrollSpeed => BackgroundSpeed;
         public float BackgroundOffset => _backgroundOffset;
 
-        public void FireEnemyBullet(Vector2 position, Vector2 velocity) =>
+        public IReadOnlyList<GameSound> Sounds => _sounds;
+
+        public void FireEnemyBullet(Vector2 position, Vector2 velocity)
+        {
             _enemyBullets.Add(new EnemyBullet(position, velocity));
+            Emit(GameSound.EnemyShot);
+        }
+
+        void Emit(GameSound sound)
+        {
+            if (!_sounds.Contains(sound))
+                _sounds.Add(sound);
+        }
 
         internal IReadOnlyList<Enemy> Enemies => _enemies;
         internal IReadOnlyList<Bullet> Bullets => _bullets;
         internal IReadOnlyList<EnemyBullet> EnemyBullets => _enemyBullets;
+        internal int ParticleCount => _particles.Count;
         internal IReadOnlyList<PowerUp> PowerUps => _powerUps;
         internal void AddEnemy(Enemy enemy) => _enemies.Add(enemy);
         internal void AddPowerUp(PowerUp powerUp) => _powerUps.Add(powerUp);
@@ -91,6 +106,8 @@ namespace RiverRider.Gameplay
             _enemies.Clear();
             _clouds.Clear();
             _explosions.Clear();
+            _particles.Clear();
+            _sounds.Clear();
             _powerUps.Clear();
             _texts.Clear();
 
@@ -110,6 +127,7 @@ namespace RiverRider.Gameplay
 
         public void Update(float dt, InputState input)
         {
+            _sounds.Clear();
             Elapsed += dt;
             _backgroundOffset = (_backgroundOffset + BackgroundSpeed * dt) % RiverRiderGame.VirtualHeight;
 
@@ -144,6 +162,8 @@ namespace RiverRider.Gameplay
                 if (_explosions[i].Finished)
                     _explosions.RemoveAt(i);
             }
+
+            _particles.Update(dt);
 
             for (int i = _texts.Count - 1; i >= 0; i--)
             {
@@ -211,6 +231,7 @@ namespace RiverRider.Gameplay
             if (wantsToFire && _player.FireTimer <= 0f)
             {
                 Weapons.Fire(_player.Weapon, _player.GunPosition, _bullets);
+                Emit(Weapons.Sound(_player.Weapon));
                 _player.FireTimer = _player.CurrentCooldown;
             }
         }
@@ -385,7 +406,11 @@ namespace RiverRider.Gameplay
                     if (enemy.TakeHit(bullet.Damage))
                         Destroy(enemy);
                     else
+                    {
                         _explosions.Add(new Explosion(bullet.Position, bullet.Homing ? 50 : 26));
+                        _particles.Sparks(bullet.Position, bullet.Homing ? 12 : 5, 220f);
+                        Emit(GameSound.Hit);
+                    }
 
                     if (!bullet.Piercing)
                         break;
@@ -436,6 +461,7 @@ namespace RiverRider.Gameplay
 
                 powerUp.Active = false;
                 Apply(powerUp.Type);
+                Emit(GameSound.PowerUp);
                 _texts.Add(new FloatingText(PowerUp.Label(powerUp.Type) + "!", powerUp.Position - new Vector2(0, 20),
                     PowerUp.Color(powerUp.Type)));
             }
@@ -462,6 +488,7 @@ namespace RiverRider.Gameplay
                 _player.ShieldTime = 0f;
                 _player.GraceTime = Player.GraceDuration;
                 _explosions.Add(new Explosion(_player.Position, 120));
+                Emit(GameSound.ShieldBreak);
                 return;
             }
 
@@ -477,12 +504,15 @@ namespace RiverRider.Gameplay
                 MaybeDrop(enemy);
             }
 
-            _explosions.Add(new Explosion(enemy.Position, enemy.Size.X * 1.6f));
+            float blast = Math.Max(enemy.Size.X, enemy.Size.Y);
+            _explosions.Add(new Explosion(enemy.Position, blast * 1.8f));
+            _particles.ShipExplosion(enemy.Position, blast, enemy.HullColor, enemy.Velocity);
+            Emit(enemy.ExplosionSound);
 
             if (enemy is Bomber)
             {
-                _explosions.Add(new Explosion(enemy.Position + new Vector2(-60, 5), 110));
-                _explosions.Add(new Explosion(enemy.Position + new Vector2(60, -5), 110));
+                _explosions.Add(new Explosion(enemy.Position + new Vector2(-60, 5), 130, 0.12f));
+                _explosions.Add(new Explosion(enemy.Position + new Vector2(60, -5), 130, 0.26f));
             }
         }
 
@@ -490,7 +520,9 @@ namespace RiverRider.Gameplay
         {
             _player.Alive = false;
             _deathTimer = DeathDelay;
-            _explosions.Add(new Explosion(_player.Position, 140));
+            _explosions.Add(new Explosion(_player.Position, 160));
+            _particles.ShipExplosion(_player.Position, 100f, new Color(205, 210, 220), Vector2.Zero);
+            Emit(GameSound.PlayerExplosion);
         }
 
         void RemoveOffscreen()
@@ -538,8 +570,10 @@ namespace RiverRider.Gameplay
             foreach (Enemy enemy in _enemies)
                 enemy.DrawHealthBar(sb, _assets.Pixel);
 
+            _particles.Draw(sb, _assets, ParticleKind.Smoke, ParticleKind.Debris);
             foreach (Explosion explosion in _explosions)
                 explosion.Draw(sb, _assets.Glow);
+            _particles.Draw(sb, _assets, ParticleKind.Fire, ParticleKind.Spark);
 
             foreach (Cloud cloud in _clouds)
                 sb.Draw(_assets.Cloud, cloud.Bounds, Color.White * cloud.Opacity);

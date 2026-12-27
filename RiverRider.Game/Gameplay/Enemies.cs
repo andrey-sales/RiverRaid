@@ -1,6 +1,7 @@
 using System;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using RiverRider.Audio;
 using RiverRider.Graphics;
 
 namespace RiverRider.Gameplay
@@ -28,6 +29,10 @@ namespace RiverRider.Gameplay
         public float DropChance { get; protected set; }
 
         public bool IsGround { get; protected set; }
+
+        public Color HullColor { get; protected set; } = new Color(150, 155, 165);
+
+        public GameSound ExplosionSound { get; protected set; } = GameSound.SmallExplosion;
 
         public float Rotation;
 
@@ -102,6 +107,7 @@ namespace RiverRider.Gameplay
             Size = new Vector2(64, 72);
             HitboxScale = new Vector2(0.55f, 0.8f);
             Points = 10;
+            HullColor = new Color(216, 52, 60);
             DropChance = 0.06f;
         }
 
@@ -117,6 +123,7 @@ namespace RiverRider.Gameplay
             Size = new Vector2(85, 28);
             HitboxScale = new Vector2(0.7f, 0.55f);
             Points = 20;
+            HullColor = new Color(190, 195, 205);
             DropChance = 0.08f;
         }
 
@@ -142,7 +149,9 @@ namespace RiverRider.Gameplay
             Size = new Vector2(72, 84);
             HitboxScale = new Vector2(0.6f, 0.7f);
             Health = MaxHealth = 2;
+            ExplosionSound = GameSound.MediumExplosion;
             Points = 15;
+            HullColor = new Color(138, 154, 74);
             DropChance = 0.25f;
         }
 
@@ -181,6 +190,7 @@ namespace RiverRider.Gameplay
             Size = new Vector2(56, 66);
             HitboxScale = new Vector2(0.55f, 0.75f);
             Points = 15;
+            HullColor = new Color(164, 107, 255);
             DropChance = 0.12f;
         }
 
@@ -224,7 +234,9 @@ namespace RiverRider.Gameplay
             Size = new Vector2(48, 120);
             HitboxScale = new Vector2(0.75f, 0.6f);
             Health = MaxHealth = 3;
+            ExplosionSound = GameSound.MediumExplosion;
             Points = 25;
+            HullColor = new Color(179, 188, 198);
             DropChance = 0.4f;
             IsGround = true;
         }
@@ -285,7 +297,9 @@ namespace RiverRider.Gameplay
             Size = new Vector2(210, 158);
             HitboxScale = new Vector2(0.8f, 0.45f);
             Health = MaxHealth = 10;
+            ExplosionSound = GameSound.LargeExplosion;
             Points = 60;
+            HullColor = new Color(125, 135, 117);
             DropChance = 1f;
         }
 
