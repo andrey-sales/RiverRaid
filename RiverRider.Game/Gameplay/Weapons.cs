@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
+using RiverRider.Audio;
 
 namespace RiverRider.Gameplay
 {
@@ -41,6 +42,14 @@ namespace RiverRider.Gameplay
             WeaponType.Laser => new Color(60, 220, 255),
             WeaponType.Rocket => new Color(255, 80, 70),
             _ => new Color(255, 230, 140),
+        };
+
+        public static GameSound Sound(WeaponType weapon) => weapon switch
+        {
+            WeaponType.Spread => GameSound.Spread,
+            WeaponType.Laser => GameSound.Laser,
+            WeaponType.Rocket => GameSound.Rocket,
+            _ => GameSound.Shot,
         };
 
         public static void Fire(WeaponType weapon, Vector2 gun, List<Bullet> bullets)

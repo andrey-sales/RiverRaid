@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
+using RiverRider.Audio;
 using RiverRider.Gameplay;
 using RiverRider.Graphics;
 using RiverRider.Input;
@@ -34,6 +35,7 @@ namespace RiverRider
         Rectangle _sceneDestination;
 
         GameAssets _assets;
+        GameSounds _sounds;
         PixelFont _font;
         readonly InputState _input = new InputState();
         readonly List<Button> _menuButtons = new List<Button>();
@@ -63,6 +65,7 @@ namespace RiverRider
             _scene = new RenderTarget2D(GraphicsDevice, VirtualWidth, VirtualHeight);
 
             _assets = GameAssets.Load(Content, GraphicsDevice);
+            _sounds = GameSounds.Load(Content);
             _font = new PixelFont(_assets.Pixel);
             _world = new World(_assets);
 
@@ -82,7 +85,7 @@ namespace RiverRider
             _menuButtons.Add(new Button(_assets.ButtonPlay, _assets.ButtonPlayHover,
                 new Rectangle(x, y, width, height), StartGame));
             _menuButtons.Add(new Button(_assets.ButtonHelp, _assets.ButtonHelpHover,
-                new Rectangle(x, y + spacing, width, height), () => _state = GameState.Instructions));
+                new Rectangle(x, y + spacing, width, height), () => ChangeScreen(GameState.Instructions)));
 
             if (CanExit)
             {
@@ -107,33 +110,34 @@ namespace RiverRider
 
                 case GameState.Instructions:
                     if (_input.WasAnyPressed(Keys.Escape, Keys.Enter, Keys.Space, Keys.Back) || _input.PointerPressed)
-                        _state = GameState.Menu;
+                        ChangeScreen(GameState.Menu);
                     break;
 
                 case GameState.Playing:
                     if (_input.WasAnyPressed(Keys.Escape, Keys.P))
                     {
-                        _state = GameState.Paused;
+                        ChangeScreen(GameState.Paused);
                         break;
                     }
 
                     _world.Update(dt, _input);
+                    _sounds.Play(_world.Sounds);
                     if (_world.IsOver)
                         EndGame();
                     break;
 
                 case GameState.Paused:
                     if (_input.WasAnyPressed(Keys.Escape, Keys.P, Keys.Enter) || _input.PointerPressed)
-                        _state = GameState.Playing;
+                        ChangeScreen(GameState.Playing);
                     else if (_input.WasPressed(Keys.M))
-                        _state = GameState.Menu;
+                        ChangeScreen(GameState.Menu);
                     break;
 
                 case GameState.GameOver:
                     if (_input.WasAnyPressed(Keys.Enter, Keys.Space) || _input.PointerPressed)
                         StartGame();
                     else if (_input.WasAnyPressed(Keys.Escape, Keys.M))
-                        _state = GameState.Menu;
+                        ChangeScreen(GameState.Menu);
                     break;
             }
 
@@ -151,16 +155,22 @@ namespace RiverRider
             if (_input.WasAnyPressed(Keys.Enter, Keys.Space))
                 StartGame();
             else if (_input.WasPressed(Keys.I))
-                _state = GameState.Instructions;
+                ChangeScreen(GameState.Instructions);
             else if (_input.WasPressed(Keys.Escape))
                 ExitGame();
+        }
+
+        void ChangeScreen(GameState state)
+        {
+            _state = state;
+            _sounds.Play(GameSound.Select);
         }
 
         void StartGame()
         {
             _world.Reset();
             _newHighScore = false;
-            _state = GameState.Playing;
+            ChangeScreen(GameState.Playing);
         }
 
         void EndGame()
@@ -172,6 +182,7 @@ namespace RiverRider
             }
 
             _state = GameState.GameOver;
+            _sounds.Play(GameSound.GameOver);
         }
 
         void ExitGame()

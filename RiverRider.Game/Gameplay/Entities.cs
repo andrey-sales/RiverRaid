@@ -167,8 +167,9 @@ namespace RiverRider.Gameplay
 
         public bool Finished => Age >= Duration;
 
-        public Explosion(Vector2 position, float maxSize)
+        public Explosion(Vector2 position, float maxSize, float delay = 0f)
         {
+            Age = -delay;
             Position = position;
             MaxSize = maxSize;
         }
@@ -177,6 +178,9 @@ namespace RiverRider.Gameplay
 
         public void Draw(SpriteBatch sb, Texture2D glow)
         {
+            if (Age < 0f)
+                return;
+
             float t = MathHelper.Clamp(Age / Duration, 0f, 1f);
             float size = MathHelper.Lerp(MaxSize * 0.3f, MaxSize, t);
             float fade = 1f - t;
